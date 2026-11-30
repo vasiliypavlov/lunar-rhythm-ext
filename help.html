@@ -96,15 +96,26 @@
     letter-spacing: -0.01em;
   }
 
-  /* вкладки + тонкий скролл-бар */
+  /* вкладки + тонкий скролл-бар + центрирование */
   .tabs {
     display: flex;
+    align-items: center;
     gap: 6px;
     margin-bottom: 14px;
     overflow-x: auto;
-    padding-bottom: 6px;
+    padding: 2px 2px 6px;
+    scroll-behavior: smooth;
+    scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
     scrollbar-color: rgba(127, 156, 245, 0.35) transparent;
+  }
+  .tabs::before,
+  .tabs::after {
+    content: "";
+    flex: 1 0 0px;
+    min-width: 0;
   }
   .tabs::-webkit-scrollbar {
     height: 4px;
@@ -123,7 +134,7 @@
     flex: 0 0 auto; padding: 8px 14px; border-radius: 999px;
     border: 1px solid var(--border); background: var(--card);
     color: var(--dim); font-size: calc(13px * var(--help-font-scale)); cursor: pointer;
-    white-space: nowrap; transition: background .15s, color .15s;
+    white-space: nowrap; transition: background .15s, color .15s, border-color .15s;
   }
   .tab.active { background: var(--card2); color: var(--text); border-color: var(--tab-active-border); }
   .tab:hover { background: var(--card2); }
@@ -251,6 +262,113 @@
   .lunar-period-arrow {
     text-align: center;
     opacity: 0.9;
+  }
+  .hidden { display: none !important; }
+  .phase-info-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: calc(13px * var(--help-font-scale));
+  }
+  .phase-info-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .phase-info-row:first-child { padding-top: 0; }
+  .phase-info-label {
+    color: var(--dim);
+    flex: 1 1 auto;
+  }
+  .phase-info-row strong {
+    color: var(--text);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .help-dict-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+  .help-dict-tab-btn {
+    flex: 0 0 auto;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--panel-inset);
+    color: var(--dim);
+    font-size: calc(12px * var(--help-font-scale));
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .help-dict-tab-btn.active {
+    background: var(--btn-primary-bg);
+    border-color: var(--gold);
+    color: var(--text);
+  }
+  .natal-profile-note {
+    margin-top: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--panel-inset);
+    border: 1px solid var(--border);
+    font-size: calc(12.5px * var(--help-font-scale));
+    color: var(--text);
+    font-weight: 600;
+  }
+  .sun-phase-list {
+    list-style: none;
+    padding-left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-top: 10px;
+  }
+  .sun-phase-item {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: var(--panel-inset);
+    border: 1px solid var(--border);
+    font-size: calc(13px * var(--help-font-scale));
+    color: var(--dim);
+  }
+  .sun-phase-item.is-active {
+    border-color: var(--gold);
+    background: var(--highlight-bg);
+  }
+  .sun-phase-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .sun-phase-title {
+    color: var(--text);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .sun-phase-time {
+    font-size: calc(12px * var(--help-font-scale));
+    font-weight: 700;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.3;
+  }
+  .sun-phase-badge {
+    display: inline-block;
+    font-size: calc(10px * var(--help-font-scale));
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--gold);
+    color: var(--you-badge-text);
+    margin-left: 6px;
+    vertical-align: middle;
   }
 
   /* контролы */
@@ -383,11 +501,25 @@
     display: flex;
     flex-direction: column;
     gap: 6px;
-    transition: border-color .15s, background .15s;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .profile-card:hover {
+    border-color: rgba(127, 156, 245, 0.55);
+  }
+  .profile-card:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
   }
   .profile-card.is-user-profile {
+    border-color: rgba(246, 196, 83, 0.45);
+  }
+  .profile-card.is-selected {
     border-color: var(--gold);
     background: var(--highlight-bg);
+    box-shadow: 0 0 0 1px rgba(246, 196, 83, 0.25) inset;
   }
   .profile-card-head {
     display: flex;
@@ -627,11 +759,13 @@
 <div class="wrap">
 
   <h1 id="help-main-title">Lunar Rhythm Navigator</h1>
+  <div id="help-dict-tabs" class="help-dict-tabs hidden" role="tablist"></div>
 
   <div class="tabs" id="tabs">
     <button type="button" class="tab active" data-tab="orbital" data-i18n="tab_orbital">Орбита и фазы</button>
     <button type="button" class="tab" data-tab="horizon" data-i18n="tab_horizon">Восход и заход</button>
     <button type="button" class="tab" data-tab="days" data-i18n="tab_days">Лунные сутки</button>
+    <button type="button" class="tab" data-tab="sun" data-i18n="tab_sun">Солнце</button>
     <button type="button" class="tab" data-tab="personal" data-i18n="tab_personal">Личный ритм</button>
     <button type="button" class="tab" data-tab="profiles" data-i18n="tab_profiles">Профили ритма</button>
     <button type="button" class="tab" data-tab="science" data-i18n="tab_science">Наука</button>
@@ -833,11 +967,12 @@
 
   <!-- ═══════════ ПРОФИЛИ РИТМА ═══════════ -->
   <section id="profiles">
-    <div class="card">
+    <div id="profiles-main-card" class="card">
       <h2 data-i18n="profiles_title">4 базовых профиля ритма</h2>
       <p data-i18n="profiles_desc">На основе натального возраста Луны (фазы в день рождения) движок относит пользователя к одному из четырёх базовых профилей ритма:</p>
-      <div class="profile-grid">
-        <div class="profile-card" data-profile="profile_async">
+      <div id="natal-profile-summary" class="natal-profile-note hidden"></div>
+      <div id="profiles-grid" class="profile-grid">
+        <div class="profile-card" data-profile="profile_async" role="button" tabindex="0" aria-pressed="false">
           <div class="profile-card-head">
             <div class="profile-title-wrap">
               <span class="profile-moon-dot" aria-hidden="true"></span>
@@ -849,7 +984,7 @@
           <p class="profile-desc" data-profile-desc>Ваша максимальная продуктивность приходится на фазу обновления цикла, когда внешний информационный шум минимален.</p>
         </div>
 
-        <div class="profile-card" data-profile="profile_waxing">
+        <div class="profile-card" data-profile="profile_waxing" role="button" tabindex="0" aria-pressed="false">
           <div class="profile-card-head">
             <div class="profile-title-wrap">
               <span class="profile-moon-dot waxing" aria-hidden="true"></span>
@@ -861,7 +996,7 @@
           <p class="profile-desc" data-profile-desc>Вы набираете максимальную эффективность в первой половине цикла, последовательно наращивая темп и ресурсы.</p>
         </div>
 
-        <div class="profile-card" data-profile="profile_sync">
+        <div class="profile-card" data-profile="profile_sync" role="button" tabindex="0" aria-pressed="false">
           <div class="profile-card-head">
             <div class="profile-title-wrap">
               <span class="profile-moon-dot full" aria-hidden="true"></span>
@@ -873,7 +1008,7 @@
           <p class="profile-desc" data-profile-desc>Ваша личная активность совпадает с общим пиком цикла. Это даёт максимум сил для публичных и масштабных задач.</p>
         </div>
 
-        <div class="profile-card" data-profile="profile_waning">
+        <div class="profile-card" data-profile="profile_waning" role="button" tabindex="0" aria-pressed="false">
           <div class="profile-card-head">
             <div class="profile-title-wrap">
               <span class="profile-moon-dot waning" aria-hidden="true"></span>
@@ -887,7 +1022,7 @@
       </div>
     </div>
 
-    <div class="card">
+    <div id="profiles-modes-card" class="card">
       <h2 data-i18n="modes_title">5 прикладных дневных режимов</h2>
       <p data-i18n="modes_desc">Для оценки повседневного фона общения и задач движок учитывает аспекты транзитных планет и переводит их в пять сценариев дня:</p>
       <div class="mode-chips">
@@ -900,7 +1035,7 @@
       <p data-i18n="modes_decay_note">В алгоритме заложена 2-дневная история затухания и штраф за повторы, чтобы подсказки не «залипали» на одном режиме несколько дней подряд, а помогали гибко переключать фокус внимания.</p>
     </div>
 
-    <div class="card">
+    <div id="profiles-practice-card" class="card">
       <h2 data-i18n="practice_title">Как практически работать с Луной, имея это приложение</h2>
       <ul class="practice-steps">
         <li class="practice-step">
@@ -917,11 +1052,79 @@
         </li>
       </ul>
     </div>
+    <div id="profiles-custom-sections"></div>
+  </section>
+
+  <!-- ═══════════ СОЛНЦЕ ═══════════ -->
+  <section id="sun">
+    <div id="sun-live-card" class="card">
+      <h2 data-i18n="sun_live_title">Текущее положение Солнца</h2>
+      <div class="phase-info-panel" style="margin-top:8px">
+        <div class="phase-info-row">
+          <span class="phase-info-label" data-i18n="sun_live_lon">Долгота Солнца (λ☉)</span>
+          <strong id="sun-live-lon-val">—</strong>
+        </div>
+        <div class="phase-info-row" id="sun-live-alt-row">
+          <span class="phase-info-label" data-i18n="sun_altitude_now">Высота Солнца</span>
+          <strong id="sun-live-alt-val">—</strong>
+        </div>
+        <div class="phase-info-row">
+          <span class="phase-info-label" data-i18n="sun_live_season">Астрономическая фаза</span>
+          <strong id="sun-live-season-val">—</strong>
+        </div>
+        <div class="phase-info-row hidden" id="sun-live-sr-row">
+          <span class="phase-info-label" data-i18n="sun_live_solar_return">Личный Соляр</span>
+          <strong id="sun-live-sr-val">—</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sun_daily_title">10 суточных солнечных фаз (по высоте h)</h2>
+      <p data-i18n="sun_daily_desc">Определяются по высоте центра Солнца над горизонтом (для восхода/заката — видимый верхний край диска 0° с учётом рефракции). В средних широтах максимальная высота называется солнечным полднем (кульминацией), так как строгий зенит 90° бывает только в тропиках.</p>
+      <ul id="sun-daily-list" class="sun-phase-list">
+        <li data-i18n="sun_daily_1">1. Астрономическая ночь (h &lt; −18°) — полная темнота, идеальная для наблюдения звёзд и глубокого сна.</li>
+        <li data-i18n="sun_daily_2">2. Астрономические сумерки (−18° … −12°) — слабый отблеск рассвета на горизонте.</li>
+        <li data-i18n="sun_daily_3">3. Навигационные сумерки (−12° … −6°) — видны очертания объектов, на небе заметны яркие звёзды.</li>
+        <li data-i18n="sun_daily_4">4. Синий час / Гражданские сумерки (−6° … −4°) — глубокий синий оттенок неба перед самым рассветом.</li>
+        <li data-i18n="sun_daily_5">5. Восход (0°) — появление верхнего края солнечного диска над горизонтом.</li>
+        <li data-i18n="sun_daily_6">6. Утренний золотой час (0° … +6°) — мягкий тёплый свет, лучший момент для утреннего кортизола и настройки циркадных ритмов.</li>
+        <li data-i18n="sun_daily_7">7. Солнечный полдень / Кульминация — максимальная высота Солнца в текущие сутки (на юге в Северном полушарии).</li>
+        <li data-i18n="sun_daily_8">8. Вечерний золотой час (+6° … 0°) — мягкий закатный свет перед касанием горизонта.</li>
+        <li data-i18n="sun_daily_9">9. Закат (0°) — уход верхнего края Солнца за горизонт.</li>
+        <li data-i18n="sun_daily_10">10. Вечерний синий час и сумерки (0° … −6°) — переход к ночи, приглушение света и начало выработки мелатонина.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 data-i18n="sun_seasons_title">Классическое 4-фазное деление (λ☉)</h2>
+      <ul id="sun-seasons-list" class="sun-phase-list">
+        <li data-i18n="sun_season_1">Фаза 1: Разгон / Весенний рост (0°–90°, от весеннего равноденствия ~20 марта). Световой день быстро прибывает, солнечная активность растёт.</li>
+        <li data-i18n="sun_season_2">Фаза 2: Пик / Летняя кульминация (90°–180°, от летнего солнцестояния ~21 июня). Максимальная длительность светового дня и пик солнечной энергии.</li>
+        <li data-i18n="sun_season_3">Фаза 3: Спад / Осенний сбор (180°–270°, от осеннего равноденствия ~22–23 сентября). День короче ночи, время подведения итогов и сохранения ресурсов.</li>
+        <li data-i18n="sun_season_4">Фаза 4: Минимум / Зимний покой (270°–360°, от зимнего солнцестояния ~21–22 декабря). Самые короткие дни в году, фаза энергосбережения и восстановления.</li>
+      </ul>
+      <h2 style="margin-top:14px" data-i18n="sun_wheel_title">Детальное 8-фазное деление (Колесо года)</h2>
+      <p data-i18n="sun_wheel_desc">Между кардинальными точками добавляются кросс-квартальные вехи каждые 45° долготы Солнца (~45 дней): 315° Имболк (начало февраля), 45° Белтайн (начало мая), 135° Лугнасад (начало августа) и 225° Самайн (начало ноября).</p>
+      <ul id="sun-wheel-list" class="sun-phase-list"></ul>
+    </div>
+
+    <div id="sun-sr-card" class="card">
+      <h2 data-i18n="sun_solar_return_title">Персональный 4-фазный цикл (Соляр)</h2>
+      <p data-i18n="sun_solar_return_desc">Если задана дата рождения, личный год отсчитывается от положения Солнца в день вашего рождения — этот ритм показывает шкала в правом верхнем углу в Солнечном режиме:</p>
+      <div id="sun-sr-dynamic-note" class="natal-profile-note hidden"></div>
+      <ul id="sun-sr-list" class="science-list">
+        <li data-i18n="sun_sr_1">Личный Разгон (0°–90°, 0–3 мес. после дня рождения): запуск новых проектов, высокая инициатива.</li>
+        <li data-i18n="sun_sr_2">Личный Пик (90°–180°, 3–6 мес.): максимальная социальная и рабочая реализация.</li>
+        <li data-i18n="sun_sr_3">Личный Спад (180°–270°, 6–9 мес.): пересмотр планов, оптимизация, работа с результатами.</li>
+        <li data-i18n="sun_sr_4">Личный Минимум (270°–360°, 9–12 мес.): закрытие хвостов, отдых и подготовка к следующему персональному году.</li>
+      </ul>
+    </div>
   </section>
 
   <!-- ═══════════ НАУКА ═══════════ -->
   <section id="science">
-    <div class="card">
+    <div id="science-light-card" class="card">
       <span class="badge-tag ok" data-i18n="science_ok_badge">Подтверждено исследованиями</span>
       <h2 data-i18n="science_light_title">Ночной свет и циркадные ритмы</h2>
       <p data-i18n="science_light_intro">До появления электричества лунный свет был единственным ярким ночным источником света. Физиология реагирует именно на освещённость:</p>
@@ -932,7 +1135,7 @@
       <p class="mini" data-i18n="science_light_sources">Источники: Casiraghi et al., Science Advances (2021); Cajochen et al., Current Biology (2013).</p>
     </div>
 
-    <div class="card">
+    <div id="science-gravity-card" class="card">
       <span class="badge-tag myth" data-i18n="science_myth_badge">Распространённый миф</span>
       <h2 data-i18n="science_gravity_title">Гравитация и «приливы в организме»</h2>
       <ul class="science-list">
@@ -942,10 +1145,11 @@
       <p style="margin-top:8px" data-i18n="science_gravity_conclusion">Вывод: физический фактор — свет и режим сна, а не «притяжение воды».</p>
     </div>
 
-    <div class="card">
+    <div id="science-disclaimer-card" class="card">
       <h2 data-i18n="science_disclaimer_title">Честная оговорка о дате рождения</h2>
       <p data-i18n="science_disclaimer_body">В современной биологии нет доказательств, что фаза Луны в день рождения физически программирует гормональные или энергетические циклы взрослого человека. В этом приложении дата рождения — прикладной инструмент самоорганизации (персональная точка отсчёта в 29,5-дневном ритме), а не физический закон.</p>
     </div>
+    <div id="science-custom-sections"></div>
   </section>
 
   <footer class="help-footer">

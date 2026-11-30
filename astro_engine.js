@@ -12,6 +12,21 @@ export const ZODIAC_SIGNS = [
   'Стрелец', 'Козерог', 'Водолей', 'Рыбы'
 ];
 
+export const ZODIAC_META = {
+  'Овен':     { elementKey: 'fire',  planetKey: 'mars' },
+  'Телец':    { elementKey: 'earth', planetKey: 'venus' },
+  'Близнецы': { elementKey: 'air',   planetKey: 'mercury' },
+  'Рак':      { elementKey: 'water', planetKey: 'moon' },
+  'Лев':      { elementKey: 'fire',  planetKey: 'sun' },
+  'Дева':     { elementKey: 'earth', planetKey: 'mercury' },
+  'Весы':     { elementKey: 'air',   planetKey: 'venus' },
+  'Скорпион': { elementKey: 'water', planetKey: 'pluto' },
+  'Стрелец':  { elementKey: 'fire',  planetKey: 'jupiter' },
+  'Козерог':  { elementKey: 'earth', planetKey: 'saturn' },
+  'Водолей':  { elementKey: 'air',   planetKey: 'uranus' },
+  'Рыбы':     { elementKey: 'water', planetKey: 'neptune' }
+};
+
 export const PHASE_TONES = {
   neutral:         { hero: '#3F3F3F', bar: '#5A606D' },
   min_core:        { hero: '#6E261E', bar: '#D45547' }, // плотная обожжённая глина (минимум)
@@ -570,7 +585,7 @@ function getSunEquatorial(jd) {
   };
 }
 
-function getSunAltitudeDeg(jd, latDeg, lonDeg) {
+export function getSunAltitudeDeg(jd, latDeg, lonDeg) {
   const sunEq = getSunEquatorial(jd);
   const T = (jd - J2000) / 36525;
   const d = jd - J2000;
@@ -801,6 +816,38 @@ export function getHorizonDayDetails(referenceMoment = new Date()) {
   };
 }
 
+function refineElongationBetween(loStart, hiEnd, targetDeg) {
+  let lo = loStart;
+  let hi = hiEnd;
+  const step = 0.25;
+  for (let t = loStart; t < hiEnd; t += step) {
+    const t2 = Math.min(hiEnd, t + step);
+    const d1 = signedAngleDiff(norm360(getMoonPosition(t).lon - getSunPosition(t).lon), targetDeg);
+    const d2 = signedAngleDiff(norm360(getMoonPosition(t2).lon - getSunPosition(t2).lon), targetDeg);
+    if (d1 <= 0 && d2 >= 0) {
+      lo = t;
+      hi = t2;
+      break;
+    }
+  }
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) * 0.5;
+    const dm = signedAngleDiff(norm360(getMoonPosition(mid).lon - getSunPosition(mid).lon), targetDeg);
+    if (dm < 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) * 0.5;
+}
+
+function findDayContainingJD(intervals, targetJD, fallbackDay) {
+  for (let i = 0; i < intervals.length; i++) {
+    if (targetJD >= intervals[i].startJD && targetJD < intervals[i].endJD) {
+      return intervals[i].day;
+    }
+  }
+  return fallbackDay;
+}
+
 export function getLunationIntervals(jd) {
   const nmPrev = findNewMoonBefore(jd);
   const { latDeg, lonDeg } = getObserverCoords();
@@ -821,7 +868,16 @@ export function getLunationIntervals(jd) {
   }
   intervals.push({ day: dayNum, startJD: cursor, endJD: nmNext, startsBy: 'moonrise' });
 
-  const payload = { nmPrev, nmNext, intervals };
+  const lunLen = nmNext - nmPrev;
+  const fqJD = refineElongationBetween(nmPrev + lunLen * 0.15, nmPrev + lunLen * 0.4, 90);
+  const fmJD = refineElongationBetween(nmPrev + lunLen * 0.35, nmPrev + lunLen * 0.65, 180);
+  const lqJD = refineElongationBetween(nmPrev + lunLen * 0.6, nmPrev + lunLen * 0.9, 270);
+
+  const fqDay = findDayContainingJD(intervals, fqJD, Math.min(intervals.length, 8));
+  const fmDay = findDayContainingJD(intervals, fmJD, Math.min(intervals.length, 15));
+  const lqDay = findDayContainingJD(intervals, lqJD, Math.min(intervals.length, 22));
+
+  const payload = { nmPrev, nmNext, fqJD, fmJD, lqJD, fqDay, fmDay, lqDay, intervals };
   if (lunationCache.size > 64) {
     lunationCache.clear();
   }
@@ -853,18 +909,8 @@ export function getMoonPhaseInfo(date) {
   const elong = norm360(moon.lon - sun.lon);
   const illumination = (1 - cosD(elong)) * 0.5;
   const isWaxing = elong < 180;
-  const nmPrev = findNewMoonBefore(jd);
-  const moonAge = Math.max(0, jd - nmPrev);
-
-  let trend = isWaxing ? 'waxing' : 'waning';
-  let trendGlyph = isWaxing ? '▲' : '▼';
-  if (elong <= 7 || elong >= 353) {
-    trend = 'new';
-    trendGlyph = '○';
-  } else if (Math.abs(elong - 180) <= 7) {
-    trend = 'full';
-    trendGlyph = '●';
-  }
+  const lun = getLunationIntervals(jd);
+  const moonAge = Math.max(0, jd - lun.nmPrev);
 
   let detailedTrend = 'waxing_gibbous';
   if (elong <= 7 || elong >= 353) {
@@ -885,6 +931,42 @@ export function getMoonPhaseInfo(date) {
     detailedTrend = 'waning_crescent';
   }
 
+  let trend = isWaxing ? 'waxing' : 'waning';
+  let trendGlyph = isWaxing ? '▲' : '▼';
+  if (detailedTrend === 'new_moon') {
+    trend = 'new';
+    trendGlyph = '○';
+  } else if (detailedTrend === 'full_moon') {
+    trend = 'full';
+    trendGlyph = '●';
+  } else if (detailedTrend === 'first_quarter') {
+    trend = 'waxing';
+    trendGlyph = '▲ ¼';
+  } else if (detailedTrend === 'last_quarter') {
+    trend = 'waning';
+    trendGlyph = '▼ ¾';
+  }
+
+  let activeInterval = lun.intervals[lun.intervals.length - 1];
+  for (let i = 0; i < lun.intervals.length; i++) {
+    if (jd >= lun.intervals[i].startJD && jd < lun.intervals[i].endJD) {
+      activeInterval = lun.intervals[i];
+      break;
+    }
+  }
+  const activeDay = activeInterval ? activeInterval.day : 1;
+  const fmDay = lun.fmDay || 15;
+  let phaseDayNum = 0;
+  if (detailedTrend === 'new_moon' || detailedTrend === 'full_moon') {
+    phaseDayNum = 0;
+  } else if (activeDay < fmDay) {
+    phaseDayNum = Math.max(0, activeDay - 1);
+  } else if (activeDay === fmDay) {
+    phaseDayNum = elong < 173 ? Math.max(1, activeDay - 1) : 0;
+  } else {
+    phaseDayNum = Math.max(1, activeDay - fmDay);
+  }
+
   return {
     jd,
     elong,
@@ -895,6 +977,7 @@ export function getMoonPhaseInfo(date) {
     trend,
     detailedTrend,
     trendGlyph,
+    phaseDayNum,
     moonAge,
     moonLon: moon.lon,
     sunLon: sun.lon,
@@ -959,8 +1042,12 @@ export function getCalendarDayLunarSummary(calendarDate, referenceMoment = null)
   const phaseInfo = getMoonPhaseInfo(ref);
   const { latDeg, lonDeg } = getObserverCoords();
   const horizonEvents = findMoonHorizonEventsBetween(startJD, endJD, latDeg, lonDeg);
+  const moonTransits = findUpperTransitsBetween(jd => getMoonPosition(jd).ra, startJD, endJD, lonDeg);
   const moonriseStr = horizonEvents.rises.length
     ? formatHM(fromJulianDay(horizonEvents.rises[0]))
+    : '--:--';
+  const moonTransitStr = moonTransits.length
+    ? formatHM(fromJulianDay(moonTransits[0]))
     : '--:--';
   const moonsetStr = horizonEvents.sets.length
     ? formatHM(fromJulianDay(horizonEvents.sets[0]))
@@ -994,6 +1081,7 @@ export function getCalendarDayLunarSummary(calendarDate, referenceMoment = null)
     secondDayStartTimeStr,
     transitionTimeStr,
     moonriseStr,
+    moonTransitStr,
     moonsetStr,
     signIngress,
     windows,
@@ -1023,21 +1111,318 @@ export function findMoonSignIngressBetween(startDate, endDate) {
   };
 }
 
-export function findNextDateForLunarDay(targetLunarDay, afterDate = new Date()) {
+export function findNextLunarDayInterval(targetLunarDay, afterDate = new Date()) {
   const startMs = afterDate.getTime();
-  // Search up to 62 days forward in 2-hour increments to catch short lunar days accurately
-  for (let h = 1; h <= 62 * 24; h += 2) {
+  // Search up to 62 days forward in 2-hour increments to catch short and 30th lunar days accurately
+  for (let h = 0; h <= 62 * 24; h += 2) {
     const checkDate = new Date(startMs + h * 3600000);
-    const iv = getLunarDayAt(checkDate);
-    if (iv.day === targetLunarDay) {
-      const exactStart = fromJulianDay(iv.startJD);
-      if (exactStart.getTime() > startMs) {
-        return exactStart;
+    const jd = toJulianDay(checkDate);
+    const lun = getLunationIntervals(jd);
+    let iv = lun.intervals[lun.intervals.length - 1];
+    for (let i = 0; i < lun.intervals.length; i++) {
+      if (jd >= lun.intervals[i].startJD && jd < lun.intervals[i].endJD) {
+        iv = lun.intervals[i];
+        break;
       }
-      return checkDate;
+    }
+    if (iv && iv.day === targetLunarDay) {
+      const startDate = fromJulianDay(iv.startJD);
+      const endDate = fromJulianDay(iv.endJD);
+      if (endDate.getTime() > startMs + 120000) {
+        return {
+          day: iv.day,
+          startDate,
+          endDate,
+          lunation: lun
+        };
+      }
     }
   }
-  return new Date(startMs + 86400000);
+  const fallbackStart = new Date(startMs + 86400000);
+  return {
+    day: targetLunarDay,
+    startDate: fallbackStart,
+    endDate: new Date(fallbackStart.getTime() + 86400000),
+    lunation: getLunationIntervals(toJulianDay(fallbackStart))
+  };
+}
+
+/**
+ * Быстрое пакетное получение всех 30 ближайших интервалов лунных суток (1..30)
+ * за один проход по 2–3 лунациям (вместо 30 отдельных сканирований).
+ */
+export function findAllLunarDaysQuick(afterDate = new Date()) {
+  const startMs = afterDate instanceof Date ? afterDate.getTime() : new Date(afterDate).getTime();
+  const jd0 = toJulianDay(new Date(startMs));
+  const lun1 = getLunationIntervals(jd0);
+  const lun2 = getLunationIntervals(lun1.nmNext + 0.05);
+  const lun3 = getLunationIntervals(lun2.nmNext + 0.05);
+  const luns = [lun1, lun2, lun3];
+
+  const byDay = new Map();
+  for (const lun of luns) {
+    for (const iv of lun.intervals) {
+      if (byDay.has(iv.day)) continue;
+      const startDate = fromJulianDay(iv.startJD);
+      const endDate = fromJulianDay(iv.endJD);
+      if (endDate.getTime() > startMs + 120000) {
+        byDay.set(iv.day, {
+          day: iv.day,
+          startDate,
+          endDate,
+          lunation: lun
+        });
+      }
+    }
+    if (byDay.size >= 30) break;
+  }
+
+  const results = [];
+  for (let d = 1; d <= 30; d++) {
+    results.push(byDay.get(d) || findNextLunarDayInterval(d, new Date(startMs)));
+  }
+  return results;
+}
+
+export function resolveTimeInLunarInterval(startDate, endDate, preferredMinutes = null) {
+  const startMs = startDate instanceof Date ? startDate.getTime() : new Date(startDate).getTime();
+  const endMs = endDate instanceof Date ? endDate.getTime() : new Date(endDate).getTime();
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+    return new Date(startMs || Date.now());
+  }
+  const span = endMs - startMs;
+  const margin = Math.min(60000, Math.floor(span * 0.2));
+  const minMs = startMs + margin;
+  const maxMs = Math.max(minMs, endMs - margin);
+
+  if (preferredMinutes === null || preferredMinutes === undefined || !Number.isFinite(Number(preferredMinutes))) {
+    return new Date(minMs);
+  }
+
+  const totalMins = ((Math.round(Number(preferredMinutes)) % 1440) + 1440) % 1440;
+  const hh = Math.floor(totalMins / 60);
+  const mm = totalMins % 60;
+
+  const startLocal = new Date(startMs);
+  const endLocal = new Date(endMs);
+  const baseDay = new Date(startLocal.getFullYear(), startLocal.getMonth(), startLocal.getDate(), 0, 0, 0, 0);
+  const endDay = new Date(endLocal.getFullYear(), endLocal.getMonth(), endLocal.getDate(), 0, 0, 0, 0);
+  const daySpan = Math.max(0, Math.round((endDay.getTime() - baseDay.getTime()) / 86400000)) + 1;
+
+  const candidates = [];
+  for (let dOffset = -1; dOffset <= daySpan; dOffset++) {
+    const dt = new Date(baseDay.getFullYear(), baseDay.getMonth(), baseDay.getDate() + dOffset, hh, mm, 0, 0);
+    const ms = dt.getTime();
+    if (ms >= minMs && ms <= maxMs) {
+      return dt;
+    }
+    candidates.push(ms);
+  }
+
+  // Short (<24h) lunar day did not contain HH:MM -> clamp to closest boundary (minMs or maxMs)
+  let bestDist = Infinity;
+  let bestClamped = minMs;
+  for (const candMs of candidates) {
+    const clamped = Math.max(minMs, Math.min(maxMs, candMs));
+    const dist = Math.abs(candMs - clamped);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestClamped = clamped;
+    }
+  }
+  return new Date(bestClamped);
+}
+
+export function findNextTriggerForLunarReminder(targetLunarDay, preferredMinutes = null, afterDate = new Date()) {
+  const afterMs = afterDate.getTime();
+  let cursor = new Date(afterMs);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const found = findNextLunarDayInterval(targetLunarDay, cursor);
+    const triggerDate = resolveTimeInLunarInterval(found.startDate, found.endDate, preferredMinutes);
+    if (triggerDate.getTime() > afterMs) {
+      return {
+        triggerDate,
+        startDate: found.startDate,
+        endDate: found.endDate,
+        lunation: found.lunation
+      };
+    }
+    cursor = new Date(found.endDate.getTime() + 3600000);
+  }
+  const fallback = findNextLunarDayInterval(targetLunarDay, new Date(afterMs + 86400000));
+  return {
+    triggerDate: resolveTimeInLunarInterval(fallback.startDate, fallback.endDate, preferredMinutes),
+    startDate: fallback.startDate,
+    endDate: fallback.endDate,
+    lunation: fallback.lunation
+  };
+}
+
+export function getLunarDayPhaseDescriptor(lunarDay, afterDate = new Date(), lunationHint = null) {
+  let startDate = null;
+  let endDate = null;
+  let lun = lunationHint;
+  if (!lun) {
+    const found = findNextLunarDayInterval(lunarDay, afterDate);
+    startDate = found.startDate;
+    endDate = found.endDate;
+    lun = found.lunation;
+  }
+  const fmDay = lun?.fmDay || 15;
+  const fqDay = lun?.fqDay || 8;
+  const lqDay = lun?.lqDay || 22;
+
+  let phaseGlyph = '▲';
+  let phaseDayNum = Math.max(0, lunarDay - 1);
+  let quarterMarker = null;
+  let shortBadge = `${lunarDay} ▲ ${phaseDayNum}`;
+
+  if (lunarDay === 1) {
+    phaseGlyph = '○';
+    phaseDayNum = 0;
+    shortBadge = '1 ○ 0';
+  } else if (lunarDay === fmDay) {
+    phaseGlyph = '●';
+    phaseDayNum = 0;
+    shortBadge = `${lunarDay} ● 0`;
+  } else if (lunarDay === fqDay) {
+    phaseGlyph = '▲ ¼';
+    quarterMarker = '¼';
+    phaseDayNum = Math.max(1, lunarDay - 1);
+    shortBadge = `${lunarDay} ▲ ¼`;
+  } else if (lunarDay === lqDay) {
+    phaseGlyph = '▼ ¾';
+    quarterMarker = '¾';
+    phaseDayNum = Math.max(1, lunarDay - fmDay);
+    shortBadge = `${lunarDay} ▼ ¾`;
+  } else if (lunarDay < fmDay) {
+    phaseGlyph = '▲';
+    phaseDayNum = Math.max(1, lunarDay - 1);
+    shortBadge = `${lunarDay} ▲ ${phaseDayNum}`;
+  } else {
+    phaseGlyph = '▼';
+    phaseDayNum = Math.max(1, lunarDay - fmDay);
+    shortBadge = `${lunarDay} ▼ ${phaseDayNum}`;
+  }
+
+  return {
+    day: lunarDay,
+    startDate,
+    endDate,
+    fmDay,
+    fqDay,
+    lqDay,
+    phaseGlyph,
+    quarterMarker,
+    phaseDayNum,
+    shortBadge
+  };
+}
+
+export function findNextDateForLunarDay(targetLunarDay, afterDate = new Date()) {
+  const res = findNextTriggerForLunarReminder(targetLunarDay, null, afterDate);
+  return res.triggerDate;
+}
+
+const SOLAR_CARDINAL_TARGETS = [
+  { deg: 0, type: 'vernal_equinox', glyph: '◑' },
+  { deg: 90, type: 'summer_solstice', glyph: '●' },
+  { deg: 180, type: 'autumnal_equinox', glyph: '◐' },
+  { deg: 270, type: 'winter_solstice', glyph: '○' }
+];
+
+function refineSunLongitudeJD(loJD, hiJD, targetDeg) {
+  let lo = loJD;
+  let hi = hiJD;
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) * 0.5;
+    const dm = signedAngleDiff(getSunPosition(mid).lon, targetDeg);
+    if (dm < 0) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) * 0.5;
+}
+
+export function getSolarCycleInfo(date) {
+  const ref = date instanceof Date ? date : new Date(date);
+  const jd = toJulianDay(ref);
+  let lastEvent = null;
+  let nextEvent = null;
+
+  // Scan back up to 105 days and forward up to 105 days in 2-day steps
+  for (let d = 0; d <= 105; d += 2) {
+    const t2 = jd - d;
+    const t1 = t2 - 2;
+    const l1 = getSunPosition(t1).lon;
+    const l2 = getSunPosition(t2).lon;
+    for (const target of SOLAR_CARDINAL_TARGETS) {
+      const s1 = signedAngleDiff(l1, target.deg);
+      const s2 = signedAngleDiff(l2, target.deg);
+      if (s1 <= 0 && s2 >= 0) {
+        const eventJD = refineSunLongitudeJD(t1, t2, target.deg);
+        if (eventJD <= jd && (!lastEvent || eventJD > lastEvent.jd)) {
+          lastEvent = { ...target, jd: eventJD, date: fromJulianDay(eventJD) };
+        }
+      }
+    }
+    if (lastEvent) break;
+  }
+
+  for (let d = 0; d <= 105; d += 2) {
+    const t1 = jd + d;
+    const t2 = t1 + 2;
+    const l1 = getSunPosition(t1).lon;
+    const l2 = getSunPosition(t2).lon;
+    for (const target of SOLAR_CARDINAL_TARGETS) {
+      const s1 = signedAngleDiff(l1, target.deg);
+      const s2 = signedAngleDiff(l2, target.deg);
+      if (s1 <= 0 && s2 >= 0) {
+        const eventJD = refineSunLongitudeJD(t1, t2, target.deg);
+        if (eventJD >= jd && (!nextEvent || eventJD < nextEvent.jd)) {
+          nextEvent = { ...target, jd: eventJD, date: fromJulianDay(eventJD) };
+        }
+      }
+    }
+    if (nextEvent) break;
+  }
+
+  const sameCalDay = (a, b) =>
+    Boolean(a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate());
+
+  let isEventDay = false;
+  let activeEvent = lastEvent;
+  let solarPhaseDay = 0;
+
+  if (nextEvent && sameCalDay(ref, nextEvent.date)) {
+    isEventDay = true;
+    activeEvent = nextEvent;
+    solarPhaseDay = 0;
+  } else if (lastEvent && sameCalDay(ref, lastEvent.date)) {
+    isEventDay = true;
+    activeEvent = lastEvent;
+    solarPhaseDay = 0;
+  } else if (lastEvent) {
+    const refDayStart = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 12, 0, 0, 0).getTime();
+    const evDayStart = new Date(
+      lastEvent.date.getFullYear(),
+      lastEvent.date.getMonth(),
+      lastEvent.date.getDate(),
+      12,
+      0,
+      0,
+      0
+    ).getTime();
+    solarPhaseDay = Math.max(1, Math.round((refDayStart - evDayStart) / 86400000));
+  }
+
+  return {
+    solarPhaseDay,
+    isEventDay,
+    eventType: activeEvent?.type || null,
+    eventGlyph: activeEvent?.glyph || null,
+    lastEvent,
+    nextEvent
+  };
 }
 
 // =========================================================================
@@ -2012,3 +2397,700 @@ export function computeRawDiagnosticData(
     personal: personalSummary
   };
 }
+
+// =========================================================================
+// Solar Rhythm Helpers (Daily 10-Phase Elevation, 0-360 Ecliptic, Solar Return)
+// =========================================================================
+
+export const SOLAR_DAILY_PHASE_DEFS = [
+  { key: 'astro_night', order: 1, rangeDeg: '< -18°', type: 'night' },
+  { key: 'astro_twilight', order: 2, rangeDeg: '-18° … -12°', type: 'morning_band', lo: -18, hi: -12 },
+  { key: 'nautical_twilight', order: 3, rangeDeg: '-12° … -6°', type: 'morning_band', lo: -12, hi: -6 },
+  { key: 'blue_hour_morning', order: 4, rangeDeg: '-6° … -4°', type: 'morning_band', lo: -6, hi: -4 },
+  { key: 'sunrise', order: 5, rangeDeg: '0°', type: 'sunrise' },
+  { key: 'golden_hour_morning', order: 6, rangeDeg: '0° … +6°', type: 'morning_golden', lo: -0.8333, hi: 6 },
+  { key: 'solar_noon', order: 7, rangeDeg: 'max', type: 'noon' },
+  { key: 'golden_hour_evening', order: 8, rangeDeg: '+6° … 0°', type: 'evening_golden', hi: 6, lo: -0.8333 },
+  { key: 'sunset', order: 9, rangeDeg: '0°', type: 'sunset' },
+  { key: 'blue_hour_evening', order: 10, rangeDeg: '0° … -6°', type: 'evening_band', hi: -0.8333, lo: -6 }
+];
+
+export const SOLAR_WHEEL_POINTS = [
+  { deg: 0, key: 'vernal_equinox', cardinal: true, glyph: '◑', phaseKey: 'phase_rise' },
+  { deg: 45, key: 'beltane', cardinal: false, glyph: '◆', phaseKey: 'phase_rise' },
+  { deg: 90, key: 'summer_solstice', cardinal: true, glyph: '●', phaseKey: 'phase_peak' },
+  { deg: 135, key: 'lughnasadh', cardinal: false, glyph: '◆', phaseKey: 'phase_peak' },
+  { deg: 180, key: 'autumnal_equinox', cardinal: true, glyph: '◐', phaseKey: 'phase_decline' },
+  { deg: 225, key: 'samhain', cardinal: false, glyph: '◆', phaseKey: 'phase_decline' },
+  { deg: 270, key: 'winter_solstice', cardinal: true, glyph: '○', phaseKey: 'phase_minimum' },
+  { deg: 315, key: 'imbolc', cardinal: false, glyph: '◆', phaseKey: 'phase_minimum' }
+];
+
+function getSunGeoAltitudeDeg(jd, latDeg, lonDeg) {
+  return getSunAltitudeDeg(jd, latDeg, lonDeg) - 0.8333;
+}
+
+function findSunAltitudeCrossing(targetDeg, dirUp, jdStart, jdEnd, latDeg, lonDeg, useApparent = false) {
+  const fn = (jd) => (useApparent ? getSunAltitudeDeg(jd, latDeg, lonDeg) : getSunGeoAltitudeDeg(jd, latDeg, lonDeg)) - targetDeg;
+  const steps = 36;
+  const step = (jdEnd - jdStart) / steps;
+  let prevT = jdStart;
+  let prevV = fn(prevT);
+  for (let i = 1; i <= steps; i++) {
+    const curT = i === steps ? jdEnd : jdStart + i * step;
+    const curV = fn(curT);
+    const crossed = dirUp ? (prevV <= 0 && curV >= 0 && curV > prevV) : (prevV >= 0 && curV <= 0 && curV < prevV);
+    if (crossed) {
+      let lo = prevT;
+      let hi = curT;
+      for (let it = 0; it < 20; it++) {
+        const mid = (lo + hi) * 0.5;
+        const mv = fn(mid);
+        if (dirUp ? mv <= 0 : mv >= 0) lo = mid;
+        else hi = mid;
+      }
+      return (lo + hi) * 0.5;
+    }
+    prevT = curT;
+    prevV = curV;
+  }
+  return null;
+}
+
+function getLocalSolarTransitJD(targetDate, lonDeg) {
+  const localNoon = new Date(
+    targetDate.getFullYear(),
+    targetDate.getMonth(),
+    targetDate.getDate(),
+    12, 0, 0, 0
+  );
+  const centerJD = toJulianDay(localNoon);
+  const transits = findUpperTransitsBetween(jd => getSunEquatorial(jd).ra, centerJD - 0.45, centerJD + 0.45, lonDeg);
+  if (transits.length) {
+    let best = transits[0];
+    let bestDiff = Math.abs(best - centerJD);
+    for (let i = 1; i < transits.length; i++) {
+      const diff = Math.abs(transits[i] - centerJD);
+      if (diff < bestDiff) {
+        best = transits[i];
+        bestDiff = diff;
+      }
+    }
+    return best;
+  }
+  return centerJD;
+}
+
+export function getSolarDayTrend(date = new Date()) {
+  const ref = date instanceof Date ? date : new Date(date);
+  const solarCycle = getSolarCycleInfo(ref);
+  const coords = getObserverCoords();
+  const { latDeg, lonDeg } = coords;
+
+  const transitToday = getLocalSolarTransitJD(ref, lonDeg);
+  const prevRef = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - 1, 12, 0, 0, 0);
+  const transitPrev = getLocalSolarTransitJD(prevRef, lonDeg);
+
+  // Compute exact unrounded day length in hours using sunrise/sunset crossings around each transit
+  const calcExactDayHours = (transitJD) => {
+    const riseJD = findSunAltitudeCrossing(0, true, transitJD - 0.5, transitJD, latDeg, lonDeg, true);
+    const setJD = findSunAltitudeCrossing(0, false, transitJD, transitJD + 0.5, latDeg, lonDeg, true);
+    if (riseJD !== null && setJD !== null) {
+      return Math.max(0, Math.min(24, (setJD - riseJD) * 24));
+    }
+    const maxAlt = getSunAltitudeDeg(transitJD, latDeg, lonDeg);
+    return maxAlt >= 0 ? 24 : 0;
+  };
+
+  const dayHours = calcExactDayHours(transitToday);
+  const prevDayHours = calcExactDayHours(transitPrev);
+  const rawDeltaHours = dayHours - prevDayHours;
+  const deltaMinExact = rawDeltaHours * 60;
+  const deltaMinRounded = Math.round(deltaMinExact);
+  const isPolarDay = dayHours >= 23.999;
+  const isPolarNight = dayHours <= 0.001;
+
+  let dirGlyph = '▲';
+  let trendDir = 'growing';
+  if (isPolarDay) {
+    dirGlyph = '●';
+    trendDir = 'polar_day';
+  } else if (isPolarNight) {
+    dirGlyph = '○';
+    trendDir = 'polar_night';
+  } else if (rawDeltaHours > 1e-5) {
+    dirGlyph = '▲';
+    trendDir = 'growing';
+  } else if (rawDeltaHours < -1e-5) {
+    dirGlyph = '▼';
+    trendDir = 'shrinking';
+  } else {
+    // Equator / inflection fallback based on Sun's declination movement and observer hemisphere
+    const sunLon = getSunPosition(transitToday).lon;
+    const declIncreasing = Math.cos(sunLon * DEG2RAD) >= 0;
+    const isGrowingHemisphere = latDeg >= 0 ? declIncreasing : !declIncreasing;
+    dirGlyph = isGrowingHemisphere ? '▲' : '▼';
+    trendDir = isGrowingHemisphere ? 'growing' : 'shrinking';
+  }
+
+  const badgeText = (solarCycle.isEventDay && solarCycle.eventGlyph)
+    ? `0 ${solarCycle.eventGlyph}`
+    : `${solarCycle.solarPhaseDay} ${dirGlyph}`;
+
+  return {
+    solarCycle,
+    dayHours,
+    prevDayHours,
+    rawDeltaHours,
+    deltaMinExact,
+    deltaMinRounded,
+    isPolarDay,
+    isPolarNight,
+    dirGlyph,
+    trendDir,
+    badgeText
+  };
+}
+
+export function getSolarYearPhaseInfo(lonDeg, birthLonDeg = null) {
+  const normLon = norm360(lonDeg);
+  const qIdx = Math.floor(normLon / 90) % 4;
+  const quadrantKeys = ['phase_rise', 'phase_peak', 'phase_decline', 'phase_minimum'];
+  const quadrantKey = quadrantKeys[qIdx];
+
+  // Nearest 8-point Wheel of the Year milestone (within +/- 5 deg or active sector)
+  let nearestWheel = SOLAR_WHEEL_POINTS[0];
+  let bestDist = 360;
+  for (const pt of SOLAR_WHEEL_POINTS) {
+    const d = Math.abs(signedAngleDiff(normLon, pt.deg));
+    if (d < bestDist) {
+      bestDist = d;
+      nearestWheel = pt;
+    }
+  }
+  const sectorWheelIdx = Math.floor(norm360(normLon + 22.5) / 45) % 8;
+  const sectorWheel = SOLAR_WHEEL_POINTS[sectorWheelIdx];
+
+  let personal = null;
+  if (birthLonDeg !== null && birthLonDeg !== undefined && Number.isFinite(birthLonDeg)) {
+    const deltaDeg = norm360(normLon - birthLonDeg);
+    const pIdx = Math.floor(deltaDeg / 90) % 4;
+    personal = {
+      birthSunLon: norm360(birthLonDeg),
+      deltaDeg,
+      phaseIndex: pIdx,
+      phaseKey: quadrantKeys[pIdx]
+    };
+  }
+
+  return {
+    lonDeg: normLon,
+    quadrantIndex: qIdx,
+    quadrantKey,
+    nearestWheel: bestDist <= 7 ? nearestWheel : null,
+    sectorWheel,
+    personal
+  };
+}
+
+export function computePersonalSolarState(birthDateStr, refMoment = new Date(), birthTimeStr = '') {
+  const birthMoment = parseBirthDateString(birthDateStr, birthTimeStr);
+  if (!birthMoment) return null;
+
+  const birthSunLon = getSunPosition(toJulianDay(birthMoment)).lon;
+  const currentSunLon = getSunPosition(toJulianDay(refMoment instanceof Date ? refMoment : new Date(refMoment))).lon;
+  const deltaDeg = norm360(currentSunLon - birthSunLon);
+  const phaseKeys = ['phase_rise', 'phase_peak', 'phase_decline', 'phase_minimum'];
+  const pIdx = Math.floor(deltaDeg / 90) % 4;
+  const phaseKey = phaseKeys[pIdx];
+  const phaseToTone = {
+    phase_rise: PHASE_TONES.rise_core,
+    phase_peak: PHASE_TONES.peak_core,
+    phase_decline: PHASE_TONES.decline_core,
+    phase_minimum: PHASE_TONES.min_core
+  };
+  const tonePair = phaseToTone[phaseKey] || PHASE_TONES.neutral;
+
+  return {
+    birthSunLon,
+    currentSunLon,
+    deltaDeg,
+    phaseIndex: pIdx,
+    phaseKey,
+    progressInPhase: (deltaDeg % 90) / 90,
+    headerColor: tonePair.hero,
+    timelineColor: tonePair.bar
+  };
+}
+
+export function findNextDateForSolarLon(targetDeg, afterDate = new Date(), preferredMinutes = 540) {
+  const ref = afterDate instanceof Date ? afterDate : new Date(afterDate);
+  const target = norm360(targetDeg);
+  const startJD = toJulianDay(new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 0, 0, 0, 0));
+  const hh = Math.floor(Math.max(0, Math.min(1439, Number(preferredMinutes) || 0)) / 60);
+  const mm = Math.max(0, Math.min(1439, Number(preferredMinutes) || 0)) % 60;
+
+  for (let d = 0; d <= 368; d++) {
+    const t1 = startJD + d;
+    const t2 = t1 + 1;
+    const l1 = getSunPosition(t1).lon;
+    const l2 = getSunPosition(t2).lon;
+    const s1 = signedAngleDiff(l1, target);
+    const s2 = signedAngleDiff(l2, target);
+    if (s1 <= 0 && s2 >= 0) {
+      const eventJD = refineSunLongitudeJD(t1, t2, target);
+      const exactDt = fromJulianDay(eventJD);
+      const triggerDate = new Date(
+        exactDt.getFullYear(),
+        exactDt.getMonth(),
+        exactDt.getDate(),
+        hh,
+        mm,
+        0,
+        0
+      );
+      if (triggerDate.getTime() > ref.getTime() + 5000) {
+        return { triggerDate, exactDate: exactDt, eventJD, lonDeg: target };
+      }
+    }
+  }
+  // Fallback ~365d ahead if somehow edge missed
+  const fallback = new Date(ref.getFullYear() + 1, ref.getMonth(), ref.getDate(), hh, mm, 0, 0);
+  return { triggerDate: fallback, exactDate: fallback, eventJD: toJulianDay(fallback), lonDeg: target };
+}
+
+export function getSolarDailyPhaseSlot(slotKey, targetDate = new Date()) {
+  const ref = targetDate instanceof Date ? targetDate : new Date(targetDate);
+  const def = SOLAR_DAILY_PHASE_DEFS.find(d => d.key === slotKey) || SOLAR_DAILY_PHASE_DEFS[4];
+  const { latDeg, lonDeg } = getObserverCoords();
+  const transitJD = getLocalSolarTransitJD(ref, lonDeg);
+  const morningStartJD = transitJD - 0.5;
+  const eveningEndJD = transitJD + 0.5;
+  const nextMorningEndJD = transitJD + 1.0;
+
+  const maxGeoAlt = getSunGeoAltitudeDeg(transitJD, latDeg, lonDeg);
+  const minGeoAltMorning = getSunGeoAltitudeDeg(morningStartJD, latDeg, lonDeg);
+  const minGeoAltEvening = getSunGeoAltitudeDeg(eveningEndJD, latDeg, lonDeg);
+  const minGeoAlt = Math.min(minGeoAltMorning, minGeoAltEvening);
+
+  const buildUnavailable = () => ({
+    key: def.key,
+    order: def.order,
+    rangeDeg: def.rangeDeg,
+    available: false,
+    reason: maxGeoAlt < -0.8333 ? 'polar_night' : 'white_night',
+    startDate: null,
+    endDate: null,
+    triggerDate: null,
+    maxGeoAlt,
+    minGeoAlt
+  });
+
+  if (def.type === 'noon') {
+    const dt = fromJulianDay(transitJD);
+    const maxAppAlt = getSunAltitudeDeg(transitJD, latDeg, lonDeg);
+    const signChar = maxAppAlt >= 0 ? '+' : '−';
+    const dynamicRangeDeg = `max ${signChar}${Math.abs(maxAppAlt).toFixed(1)}°`;
+    return {
+      key: def.key,
+      order: def.order,
+      rangeDeg: dynamicRangeDeg,
+      available: true,
+      isPoint: true,
+      startDate: dt,
+      endDate: dt,
+      triggerDate: dt,
+      maxGeoAlt,
+      maxAppAlt,
+      minGeoAlt
+    };
+  }
+
+  if (def.type === 'sunrise') {
+    const riseJD = findSunAltitudeCrossing(0, true, morningStartJD, transitJD, latDeg, lonDeg, true);
+    if (riseJD === null) return buildUnavailable();
+    const dt = fromJulianDay(riseJD);
+    return {
+      key: def.key,
+      order: def.order,
+      rangeDeg: def.rangeDeg,
+      available: true,
+      isPoint: true,
+      startDate: dt,
+      endDate: dt,
+      triggerDate: dt,
+      maxGeoAlt,
+      minGeoAlt
+    };
+  }
+
+  if (def.type === 'sunset') {
+    const setJD = findSunAltitudeCrossing(0, false, transitJD, eveningEndJD, latDeg, lonDeg, true);
+    if (setJD === null) return buildUnavailable();
+    const dt = fromJulianDay(setJD);
+    return {
+      key: def.key,
+      order: def.order,
+      rangeDeg: def.rangeDeg,
+      available: true,
+      isPoint: true,
+      startDate: dt,
+      endDate: dt,
+      triggerDate: dt,
+      maxGeoAlt,
+      minGeoAlt
+    };
+  }
+
+  if (def.type === 'night') {
+    // Astronomical night: evening entry below -18 deg -> next morning rise above -18 deg
+    const eveEnterJD = findSunAltitudeCrossing(-18, false, transitJD, eveningEndJD, latDeg, lonDeg, false);
+    if (eveEnterJD === null) {
+      // Polar winter where Sun stays below -18 all day?
+      if (maxGeoAlt < -18) {
+        const nadirDt = fromJulianDay(eveningEndJD);
+        return {
+          key: def.key,
+          order: def.order,
+          rangeDeg: def.rangeDeg,
+          available: true,
+          isPoint: false,
+          startDate: new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 0, 0, 0, 0),
+          endDate: new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 23, 59, 0, 0),
+          triggerDate: nadirDt,
+          maxGeoAlt,
+          minGeoAlt
+        };
+      }
+      return buildUnavailable();
+    }
+    const mornExitJD = findSunAltitudeCrossing(-18, true, eveningEndJD, nextMorningEndJD, latDeg, lonDeg, false);
+    const startDt = fromJulianDay(eveEnterJD);
+    const endDt = mornExitJD !== null ? fromJulianDay(mornExitJD) : fromJulianDay(eveningEndJD);
+    return {
+      key: def.key,
+      order: def.order,
+      rangeDeg: def.rangeDeg,
+      available: true,
+      isPoint: false,
+      startDate: startDt,
+      endDate: endDt,
+      triggerDate: startDt,
+      maxGeoAlt,
+      minGeoAlt
+    };
+  }
+
+  if (def.type === 'morning_band' || def.type === 'morning_golden') {
+    const loJD = def.type === 'morning_golden'
+      ? findSunAltitudeCrossing(0, true, morningStartJD, transitJD, latDeg, lonDeg, true)
+      : findSunAltitudeCrossing(def.lo, true, morningStartJD, transitJD, latDeg, lonDeg, false);
+    const hiJD = findSunAltitudeCrossing(def.hi, true, morningStartJD, transitJD, latDeg, lonDeg, false);
+    if (loJD === null || hiJD === null || hiJD <= loJD) {
+      return buildUnavailable();
+    }
+    const startDt = fromJulianDay(loJD);
+    const endDt = fromJulianDay(hiJD);
+    const triggerDt = fromJulianDay((loJD + hiJD) * 0.5);
+    return {
+      key: def.key,
+      order: def.order,
+      rangeDeg: def.rangeDeg,
+      available: true,
+      isPoint: false,
+      startDate: startDt,
+      endDate: endDt,
+      triggerDate: triggerDt,
+      maxGeoAlt,
+      minGeoAlt
+    };
+  }
+
+  if (def.type === 'evening_golden' || def.type === 'evening_band') {
+    const startJD = def.type === 'evening_band'
+      ? findSunAltitudeCrossing(0, false, transitJD, eveningEndJD, latDeg, lonDeg, true)
+      : findSunAltitudeCrossing(def.hi, false, transitJD, eveningEndJD, latDeg, lonDeg, false);
+    const endJD = def.type === 'evening_golden'
+      ? findSunAltitudeCrossing(0, false, transitJD, eveningEndJD, latDeg, lonDeg, true)
+      : findSunAltitudeCrossing(def.lo, false, transitJD, eveningEndJD, latDeg, lonDeg, false);
+    if (startJD === null || endJD === null || endJD <= startJD) {
+      return buildUnavailable();
+    }
+    const startDt = fromJulianDay(startJD);
+    const endDt = fromJulianDay(endJD);
+    const triggerDt = fromJulianDay((startJD + endJD) * 0.5);
+    return {
+      key: def.key,
+      order: def.order,
+      rangeDeg: def.rangeDeg,
+      available: true,
+      isPoint: false,
+      startDate: startDt,
+      endDate: endDt,
+      triggerDate: triggerDt,
+      maxGeoAlt,
+      minGeoAlt
+    };
+  }
+
+  return buildUnavailable();
+}
+
+export function getAllSolarDailySlots(targetDate = new Date()) {
+  return SOLAR_DAILY_PHASE_DEFS.map(def => getSolarDailyPhaseSlot(def.key, targetDate));
+}
+
+export function findNextTriggerForSolarDaily(slotKey, afterDate = new Date()) {
+  const ref = afterDate instanceof Date ? afterDate : new Date(afterDate);
+  const startDay = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 12, 0, 0, 0);
+  // Check yesterday too in case an evening slot crossing midnight is still upcoming
+  for (let d = -1; d <= 366; d++) {
+    const dayDate = new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() + d, 12, 0, 0, 0);
+    const slot = getSolarDailyPhaseSlot(slotKey, dayDate);
+    if (slot.available && slot.triggerDate && slot.triggerDate.getTime() > ref.getTime() + 5000) {
+      return slot;
+    }
+  }
+  const fallback = new Date(ref.getTime() + 86400000);
+  return {
+    key: slotKey,
+    available: false,
+    startDate: fallback,
+    endDate: fallback,
+    triggerDate: fallback
+  };
+}
+
+function lerpChannel(a, b, t) {
+  return Math.round(a + (b - a) * Math.max(0, Math.min(1, t)));
+}
+
+function mixRgbTuple(c1, c2, t) {
+  const k = Math.max(0, Math.min(1, t));
+  return [
+    lerpChannel(c1[0], c2[0], k),
+    lerpChannel(c1[1], c2[1], k),
+    lerpChannel(c1[2], c2[2], k)
+  ];
+}
+
+function mixRgb(c1, c2, t) {
+  const [r, g, b] = mixRgbTuple(c1, c2, t);
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function sunAltitudeToSkyRgb(altDeg) {
+  const cNight = [11, 14, 24];
+  const cDeepTwi = [24, 37, 74];
+  const cBlue = [47, 75, 122];
+  const cHorizonWarm = [176, 98, 72];
+  const cGolden = [235, 174, 86];
+  const cDaySoft = [248, 229, 158];
+  const cDayBright = [255, 250, 224];
+
+  if (altDeg <= -18) return `rgb(${cNight.join(', ')})`;
+  if (altDeg <= -10) return mixRgb(cNight, cDeepTwi, (altDeg + 18) / 8);
+  if (altDeg <= -4) return mixRgb(cDeepTwi, cBlue, (altDeg + 10) / 6);
+  if (altDeg <= -0.5) return mixRgb(cBlue, cHorizonWarm, (altDeg + 4) / 3.5);
+  if (altDeg <= 4) return mixRgb(cHorizonWarm, cGolden, (altDeg + 0.5) / 4.5);
+  if (altDeg <= 12) return mixRgb(cGolden, cDaySoft, (altDeg - 4) / 8);
+  return mixRgb(cDaySoft, cDayBright, Math.min(1, (altDeg - 12) / 22));
+}
+
+function moonAltitudeToSkyRgb(altDeg, illumination) {
+  const cNight = [12, 14, 22];
+  if (altDeg <= -1.5) return `rgb(${cNight.join(', ')})`;
+  const illum = Math.max(0.06, Math.min(1, Number(illumination) || 0));
+  const elevFactor = altDeg <= 3 ? (altDeg + 1.5) / 4.5 : (0.7 + 0.3 * Math.min(1, (altDeg - 3) / 30));
+  const glow = Math.max(0, Math.min(1, illum * elevFactor));
+  const cDimMoon = [68, 62, 46];
+  const cWarmGlow = [212, 194, 142];
+  const cBrightMoon = [253, 246, 210];
+  if (altDeg <= 2.5) {
+    return mixRgb(cNight, mixRgbTuple(cDimMoon, cWarmGlow, illum), elevFactor);
+  }
+  if (glow <= 0.45) {
+    return mixRgb(cNight, cWarmGlow, glow / 0.45);
+  }
+  return mixRgb(cWarmGlow, cBrightMoon, (glow - 0.45) / 0.55);
+}
+
+/**
+ * Формирует 24-часовой астрономический градиент освещённости (без учёта погоды)
+ * для выбранных календарных суток в солнечном ('sun') или лунном ('moon') режиме.
+ */
+export function buildIlluminationGradient(calendarDate = new Date(), mode = 'sun') {
+  const d = calendarDate instanceof Date ? calendarDate : new Date(calendarDate);
+  const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+  const { latDeg, lonDeg } = getObserverCoords();
+  const isMoon = mode === 'moon';
+
+  const stops = [];
+  const totalSteps = 48;
+  for (let i = 0; i <= totalSteps; i++) {
+    const mins = (i / totalSteps) * 1440;
+    const t = new Date(dayStart.getTime() + mins * 60000);
+    const jd = toJulianDay(t);
+    let color;
+    if (isMoon) {
+      const mAlt = getMoonAltitudeDeg(jd, latDeg, lonDeg);
+      const sun = getSunPosition(jd);
+      const moon = getMoonPosition(jd);
+      const elong = norm360(moon.lon - sun.lon);
+      const illum = (1 - cosD(elong)) * 0.5;
+      color = moonAltitudeToSkyRgb(mAlt, illum);
+    } else {
+      const sAlt = getSunAltitudeDeg(jd, latDeg, lonDeg);
+      color = sunAltitudeToSkyRgb(sAlt);
+    }
+    const pct = ((i / totalSteps) * 100).toFixed(2);
+    stops.push(`${color} ${pct}%`);
+  }
+
+  return {
+    mode: isMoon ? 'moon' : 'sun',
+    gradientCss: `linear-gradient(90deg, ${stops.join(', ')})`
+  };
+}
+
+/**
+ * Снимает астрономический параметр освещённости (высота светила и ветка подъём/спад)
+ * в конкретную минуту суток на выбранной дате.
+ */
+export function sampleLightTargetAtMinute(calendarDate = new Date(), minuteOfDay = 720, body = 'sun') {
+  const d = calendarDate instanceof Date ? calendarDate : new Date(calendarDate);
+  const clampedMin = Math.max(0, Math.min(1439, Math.round(Number(minuteOfDay) || 0)));
+  const hh = Math.floor(clampedMin / 60);
+  const mm = clampedMin % 60;
+  const targetDt = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm, 0, 0);
+  const { latDeg, lonDeg } = getObserverCoords();
+  const jd = toJulianDay(targetDt);
+  const altFn = body === 'moon' ? getMoonAltitudeDeg : getSunAltitudeDeg;
+  const altDeg = altFn(jd, latDeg, lonDeg);
+  const altBefore = altFn(jd - 1 / 96, latDeg, lonDeg); // -15 min
+  const altAfter = altFn(jd + 1 / 96, latDeg, lonDeg); // +15 min
+  const branch = altAfter >= altBefore ? 'up' : 'down';
+  const isTrackableAlt = body === 'sun' ? altDeg > -17.5 : altDeg > -2.0;
+
+  return {
+    body: body === 'moon' ? 'moon' : 'sun',
+    minuteOfDay: clampedMin,
+    altDeg: Number(altDeg.toFixed(2)),
+    branch,
+    isTrackableAlt,
+    sampleDate: targetDt
+  };
+}
+
+/**
+ * Ищет следующее срабатывание для будильника по освещённости (высоте светила).
+ * Если задано trackAltitude = true (обычный светлый/сумеречный диапазон), ищет
+ * момент прохождения той же высоты светила (на росте или спаде) на ближайшие сутки.
+ */
+export function findNextTriggerForLightAlt(
+  body = 'sun',
+  targetAltDeg = 0,
+  branch = 'down',
+  fallbackMinutes = 720,
+  afterDate = new Date(),
+  trackAltitude = true
+) {
+  const ref = afterDate instanceof Date ? afterDate : new Date(afterDate);
+  const refMs = ref.getTime();
+  const clampedMin = Math.max(0, Math.min(1439, Math.round(Number(fallbackMinutes) || 0)));
+  const hh = Math.floor(clampedMin / 60);
+  const mm = clampedMin % 60;
+
+  if (!trackAltitude) {
+    let dt = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), hh, mm, 0, 0);
+    if (dt.getTime() <= refMs + 5000) {
+      dt = new Date(dt.getTime() + 86400000);
+    }
+    return { triggerDate: dt, matchedAlt: false, altDeg: targetAltDeg };
+  }
+
+  const { latDeg, lonDeg } = getObserverCoords();
+  const altFn = body === 'moon' ? getMoonAltitudeDeg : getSunAltitudeDeg;
+  const startJD = toJulianDay(new Date(refMs + 5000));
+  const maxDays = body === 'moon' ? 62 : 366;
+  const stepJD = 1 / 72; // 20-minute scan resolution
+  const endJD = startJD + maxDays;
+  const wantUp = branch === 'up';
+
+  let prevJD = startJD;
+  let prevVal = altFn(prevJD, latDeg, lonDeg) - targetAltDeg;
+  for (let jd = startJD + stepJD; jd <= endJD; jd += stepJD) {
+    const curVal = altFn(jd, latDeg, lonDeg) - targetAltDeg;
+    const crossed = wantUp
+      ? (prevVal <= 0 && curVal >= 0 && curVal > prevVal)
+      : (prevVal >= 0 && curVal <= 0 && curVal < prevVal);
+    if (crossed) {
+      let lo = prevJD;
+      let hi = jd;
+      for (let it = 0; it < 18; it++) {
+        const mid = (lo + hi) * 0.5;
+        const mv = altFn(mid, latDeg, lonDeg) - targetAltDeg;
+        if (wantUp ? mv <= 0 : mv >= 0) lo = mid;
+        else hi = mid;
+      }
+      const exactDt = fromJulianDay((lo + hi) * 0.5);
+      if (exactDt.getTime() > refMs + 5000) {
+        return { triggerDate: exactDt, matchedAlt: true, altDeg: targetAltDeg };
+      }
+    }
+    prevJD = jd;
+    prevVal = curVal;
+  }
+
+  // Fallback to fixed time if high-latitude polar season has no crossing
+  let dt = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), hh, mm, 0, 0);
+  if (dt.getTime() <= refMs + 5000) {
+    dt = new Date(dt.getTime() + 86400000);
+  }
+  return { triggerDate: dt, matchedAlt: false, altDeg: targetAltDeg };
+}
+
+export function findDayCrossingMinuteForLightAlt(
+  calendarDate = new Date(),
+  body = 'sun',
+  targetAltDeg = 0,
+  branch = 'down'
+) {
+  const d = calendarDate instanceof Date ? calendarDate : new Date(calendarDate);
+  const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+  const startJD = toJulianDay(dayStart);
+  const endJD = startJD + 1;
+  const stepJD = 1 / 72;
+  const { latDeg, lonDeg } = getObserverCoords();
+  const altFn = body === 'moon' ? getMoonAltitudeDeg : getSunAltitudeDeg;
+  const wantUp = branch === 'up';
+
+  let prevJD = startJD;
+  let prevVal = altFn(prevJD, latDeg, lonDeg) - targetAltDeg;
+  for (let jd = startJD + stepJD; jd <= endJD + 1e-6; jd += stepJD) {
+    const clampedJD = Math.min(endJD, jd);
+    const curVal = altFn(clampedJD, latDeg, lonDeg) - targetAltDeg;
+    const crossed = wantUp
+      ? (prevVal <= 0 && curVal >= 0 && curVal > prevVal)
+      : (prevVal >= 0 && curVal <= 0 && curVal < prevVal);
+    if (crossed) {
+      let lo = prevJD;
+      let hi = clampedJD;
+      for (let it = 0; it < 18; it++) {
+        const mid = (lo + hi) * 0.5;
+        const mv = altFn(mid, latDeg, lonDeg) - targetAltDeg;
+        if (wantUp ? mv <= 0 : mv >= 0) lo = mid;
+        else hi = mid;
+      }
+      const exactDt = fromJulianDay((lo + hi) * 0.5);
+      const mins = Math.max(0, Math.min(1439, exactDt.getHours() * 60 + exactDt.getMinutes()));
+      return { found: true, minuteOfDay: mins };
+    }
+    prevJD = clampedJD;
+    prevVal = curVal;
+  }
+  return { found: false, minuteOfDay: null };
+}
+
+
+

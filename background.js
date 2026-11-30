@@ -8,7 +8,10 @@ import {
   PHASE_COLORS,
   getCalendarDayLunarSummary,
   computePersonalState,
-  findNextDateForLunarDay,
+  findNextTriggerForLunarReminder,
+  findNextTriggerForSolarDaily,
+  findNextDateForSolarLon,
+  findNextTriggerForLightAlt,
   getTimeSlot,
   setObserverCoords
 } from './astro_engine.js';
@@ -96,6 +99,8 @@ const DEFAULT_SETTINGS = {
   builtinLang: null,
   dictionaryMode: 'default',
   customDictionary: null,
+  dictionaries: null,
+  activeTodayDictId: 'primary',
   reminders: [],
   notifications: {
     morningEnabled: true,
@@ -107,9 +112,53 @@ const DEFAULT_SETTINGS = {
     evening: '20:30'
   },
   selectedVoiceURI: '',
+  showPhaseColors: true,
   pendingAutoplay: null,
   activeAlarm: null
 };
+
+function normalizeDictionaries(data) {
+  if (Array.isArray(data && data.dictionaries)) {
+    let seenPrimary = false;
+    return data.dictionaries
+      .filter(entry => entry && entry.data && typeof entry.data === 'object')
+      .map((entry, idx) => {
+        const enabled = entry.enabled !== false;
+        let role = entry.role === 'primary' ? 'primary' : 'addon';
+        if (role === 'primary') {
+          if (enabled && !seenPrimary) {
+            seenPrimary = true;
+          } else if (seenPrimary) {
+            role = 'addon';
+          }
+        }
+        const scope =
+          entry.scope === 'general' || (entry.scope !== 'personal' && entry.data?.meta?.scope === 'general')
+            ? 'general'
+            : 'personal';
+        return {
+          id: String(entry.id || `dict_${idx + 1}`),
+          enabled,
+          role,
+          scope,
+          data: entry.data
+        };
+      });
+  }
+  if (data && data.customDictionary && typeof data.customDictionary === 'object') {
+    const scope = data.customDictionary?.meta?.scope === 'general' ? 'general' : 'personal';
+    return [
+      {
+        id: 'custom_migrated',
+        enabled: true,
+        role: data.dictionaryMode === 'custom' ? 'primary' : 'addon',
+        scope,
+        data: data.customDictionary
+      }
+    ];
+  }
+  return [];
+}
 
 async function getState() {
   const data = await chrome.storage.local.get(Object.keys(DEFAULT_SETTINGS));
@@ -142,10 +191,13 @@ async function getState() {
     ? data.builtinLang
     : detectDefaultLang();
 
+  const dictionaries = normalizeDictionaries(data);
+
   const state = {
     ...DEFAULT_SETTINGS,
     ...data,
     builtinLang,
+    dictionaries,
     notifications: {
       ...DEFAULT_SETTINGS.notifications,
       ...rawNotifs,
@@ -161,12 +213,32 @@ async function getState() {
   return state;
 }
 
-function getActiveDictionary(state) {
+function getPrimaryDictionaryInfo(state) {
   const baseDict = getBuiltinDictionary(state.builtinLang);
-  if (state.dictionaryMode === 'custom' && state.customDictionary) {
-    return deepMergeDictionary(baseDict, state.customDictionary);
+  const primaryEntry = (state.dictionaries || []).find(e => e.enabled && e.role === 'primary');
+  if (primaryEntry && primaryEntry.data) {
+    return {
+      entry: primaryEntry,
+      dict: deepMergeDictionary(baseDict, primaryEntry.data),
+      scope: primaryEntry.scope === 'general' ? 'general' : 'personal'
+    };
   }
-  return baseDict;
+  if (!Array.isArray(state.dictionaries) && state.dictionaryMode === 'custom' && state.customDictionary) {
+    return {
+      entry: null,
+      dict: deepMergeDictionary(baseDict, state.customDictionary),
+      scope: state.customDictionary?.meta?.scope === 'general' ? 'general' : 'personal'
+    };
+  }
+  return {
+    entry: null,
+    dict: baseDict,
+    scope: baseDict.meta?.scope === 'general' ? 'general' : 'personal'
+  };
+}
+
+function getActiveDictionary(state) {
+  return getPrimaryDictionaryInfo(state).dict;
 }
 
 function getLocalizedZodiacSign(dict, canonicalSign) {
@@ -175,7 +247,7 @@ function getLocalizedZodiacSign(dict, canonicalSign) {
 
 async function updateBadge() {
   const state = await getState();
-  const dict = getActiveDictionary(state);
+  const { dict, scope } = getPrimaryDictionaryInfo(state);
   const baseDict = getBuiltinDictionary(state.builtinLang);
   const labels = { ...baseDict.ui_labels, ...(dict.ui_labels || {}) };
 
@@ -200,10 +272,12 @@ async function updateBadge() {
   let bgColor = PHASE_COLORS.neutral;
   let titlePrefix = `${summary.activeLunarDay} ${labels.lunar_day_short} · ${signLabel}`;
 
-  if (state.birthDate) {
+  if (state.birthDate && scope !== 'general') {
     const personal = computePersonalState(state.birthDate, now, now, state.birthTime);
     if (personal) {
-      bgColor = personal.headerColor;
+      if (state.showPhaseColors !== false) {
+        bgColor = personal.headerColor;
+      }
       const phaseTitle = dict.phases[personal.phaseKey]?.badge || personal.phaseKey;
       titlePrefix = `${summary.activeLunarDay} ${labels.lunar_day_short} · ${phaseTitle}`;
     }
@@ -246,7 +320,7 @@ async function syncAlarms() {
     }
   }
 
-  // Lunar reminder alarms ALWAYS schedule when enabled (even if alarmPushEnabled is false)
+  // Reminders (lunar, solar_daily, solar_year, date) ALWAYS schedule when enabled
   const nowMs = Date.now();
   let changed = false;
   const updatedReminders = state.reminders.map(rem => {
@@ -255,8 +329,35 @@ async function syncAlarms() {
     let triggerAt = rem.nextTriggerAt;
     if (!triggerAt || triggerAt <= nowMs) {
       if (rem.mode === 'lunar' && rem.repeatMonthly) {
-        const nextDate = findNextDateForLunarDay(rem.lunarDay, new Date(nowMs + 60000));
-        triggerAt = nextDate.getTime();
+        const res = findNextTriggerForLunarReminder(
+          rem.lunarDay,
+          typeof rem.timeMinutes === 'number' ? rem.timeMinutes : null,
+          new Date(nowMs + 60000)
+        );
+        triggerAt = res.triggerDate.getTime();
+        changed = true;
+      } else if (rem.mode === 'solar_daily' && rem.repeatDaily) {
+        const slot = findNextTriggerForSolarDaily(rem.solarSlot, new Date(nowMs + 60000));
+        triggerAt = slot.triggerDate.getTime();
+        changed = true;
+      } else if (rem.mode === 'solar_year' && rem.repeatYearly) {
+        const res = findNextDateForSolarLon(
+          rem.solarLon || 0,
+          new Date(nowMs + 60000),
+          typeof rem.timeMinutes === 'number' ? rem.timeMinutes : 540
+        );
+        triggerAt = res.triggerDate.getTime();
+        changed = true;
+      } else if (rem.mode === 'light_alt') {
+        const res = findNextTriggerForLightAlt(
+          rem.lightBody === 'moon' ? 'moon' : 'sun',
+          Number(rem.targetAltDeg ?? rem.lightTargetAltDeg) || 0,
+          rem.lightBranch === 'up' ? 'up' : 'down',
+          typeof rem.timeMinutes === 'number' ? rem.timeMinutes : 720,
+          new Date(nowMs + 60000),
+          (rem.trackAltitude ?? rem.lightTrackAlt) !== false
+        );
+        triggerAt = res.triggerDate.getTime();
         changed = true;
       } else {
         return rem;
@@ -280,7 +381,7 @@ async function showCheckpointNotification(slot) {
   const activeSlot = slot || getTimeSlot(now);
   if (!state.notifications[`${activeSlot}Enabled`]) return;
 
-  const dict = getActiveDictionary(state);
+  const { dict, scope } = getPrimaryDictionaryInfo(state);
   const baseDict = getBuiltinDictionary(state.builtinLang);
   const labels = { ...baseDict.ui_labels, ...(dict.ui_labels || {}) };
   const summary = getCalendarDayLunarSummary(now, now);
@@ -289,7 +390,7 @@ async function showCheckpointNotification(slot) {
   let title = `${labels.app_title} · ${summary.activeLunarDay} ${labels.lunar_day_short}`;
   let message = `${signLabel} · ${summary.phaseInfo.illuminationExact.toFixed(1)}%`;
 
-  if (state.birthDate) {
+  if (state.birthDate && scope !== 'general') {
     const personal = computePersonalState(state.birthDate, now, now, state.birthTime);
     if (personal) {
       const phaseObj = dict.phases[personal.phaseKey];
@@ -341,9 +442,39 @@ async function handleReminderAlarm(reminderId) {
   const updated = state.reminders.map(item => {
     if (item.id !== rem.id) return item;
     if (item.mode === 'lunar' && item.repeatMonthly) {
-      const nextDate = findNextDateForLunarDay(item.lunarDay, new Date(nowMs + 3600000 * 6));
-      chrome.alarms.create(`${REMINDER_PREFIX}${item.id}`, { when: nextDate.getTime() });
-      return { ...item, nextTriggerAt: nextDate.getTime() };
+      const res = findNextTriggerForLunarReminder(
+        item.lunarDay,
+        typeof item.timeMinutes === 'number' ? item.timeMinutes : null,
+        new Date(nowMs + 3600000 * 6)
+      );
+      chrome.alarms.create(`${REMINDER_PREFIX}${item.id}`, { when: res.triggerDate.getTime() });
+      return { ...item, nextTriggerAt: res.triggerDate.getTime() };
+    }
+    if (item.mode === 'solar_daily' && item.repeatDaily) {
+      const slot = findNextTriggerForSolarDaily(item.solarSlot, new Date(nowMs + 3600000 * 6));
+      chrome.alarms.create(`${REMINDER_PREFIX}${item.id}`, { when: slot.triggerDate.getTime() });
+      return { ...item, nextTriggerAt: slot.triggerDate.getTime() };
+    }
+    if (item.mode === 'solar_year' && item.repeatYearly) {
+      const res = findNextDateForSolarLon(
+        item.solarLon || 0,
+        new Date(nowMs + 3600000 * 6),
+        typeof item.timeMinutes === 'number' ? item.timeMinutes : 540
+      );
+      chrome.alarms.create(`${REMINDER_PREFIX}${item.id}`, { when: res.triggerDate.getTime() });
+      return { ...item, nextTriggerAt: res.triggerDate.getTime() };
+    }
+    if (item.mode === 'light_alt' && item.repeatDaily !== false) {
+      const res = findNextTriggerForLightAlt(
+        item.lightBody === 'moon' ? 'moon' : 'sun',
+        Number(item.targetAltDeg ?? item.lightTargetAltDeg) || 0,
+        item.lightBranch === 'up' ? 'up' : 'down',
+        typeof item.timeMinutes === 'number' ? item.timeMinutes : 720,
+        new Date(nowMs + 60000 * 20),
+        (item.trackAltitude ?? item.lightTrackAlt) !== false
+      );
+      chrome.alarms.create(`${REMINDER_PREFIX}${item.id}`, { when: res.triggerDate.getTime() });
+      return { ...item, nextTriggerAt: res.triggerDate.getTime() };
     }
     return { ...item, enabled: false };
   });
@@ -355,8 +486,19 @@ async function handleReminderAlarm(reminderId) {
   await updateBadge();
 
   if (state.notifications.alarmPushEnabled) {
-    const title = `${dict.ui_labels.app_title} · ${rem.lunarDay} ${dict.ui_labels.lunar_day_short}`;
-    const message = rem.text || dict.ui_labels.reminder_prefix_tts;
+    const labels = dict.ui_labels || {};
+    let badgeSub = `${rem.lunarDay || 1} ${labels.lunar_day_short || ''}`;
+    if (rem.mode === 'solar_daily') {
+      badgeSub = labels[`solar_slot_${rem.solarSlot}_title`] || '☉';
+    } else if (rem.mode === 'solar_year') {
+      badgeSub = `☀ ${Math.round(Number(rem.solarLon) || 0)}°`;
+    } else if (rem.mode === 'light_alt') {
+      const alt = Number(rem.targetAltDeg ?? rem.lightTargetAltDeg) || 0;
+      const altStr = `${alt >= 0 ? '+' : ''}${alt.toFixed(1)}°`;
+      badgeSub = `${rem.lightBody === 'moon' ? '☾' : '☀'} ${altStr}`;
+    }
+    const title = `${labels.app_title} · ${badgeSub}`;
+    const message = rem.text || labels.reminder_prefix_tts;
     const notifId = `reminder:${rem.id}:${Date.now()}`;
 
     await chrome.notifications.create(notifId, {
@@ -393,6 +535,8 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     changes.builtinLang ||
     changes.dictionaryMode ||
     changes.customDictionary ||
+    changes.dictionaries ||
+    changes.activeTodayDictId ||
     changes.activeAlarm
   ) {
     await updateBadge();
