@@ -8,23 +8,12 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Hero Lunar Widget (~2.2 : 1) -->
+    <!-- Hero Lunar Widget -->
     <header id="hero-card" class="hero-card">
-      <div class="hero-top-left-status">
-        <span id="hero-trend" class="hero-trend" title="Тренд лунного цикла">▲</span>
-        <span id="hero-illumination" class="hero-illumination tabular-nums" title="Освещённость Луны">--.- %</span>
-      </div>
-      <div id="hero-personal-trend" class="hero-personal-trend hidden" title="Вектор личного ритма"></div>
-      <button id="btn-active-alarm" class="hero-alarm-btn hidden" type="button" title="Лунный будильник" aria-label="Отключить и озвучить будильник">
-        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-        </svg>
-      </button>
-      <div class="hero-left">
-        <button type="button" id="hero-celestial-toggle" class="hero-celestial-toggle" title="Нажмите, чтобы переключить на солнечный режим" aria-label="Фаза Луны">
-          <span class="hero-celestial-mode-badge" aria-hidden="true">
-            <svg class="hero-mode-icon is-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <div class="hero-top-bar">
+        <div class="hero-top-left-status">
+          <span class="hero-active-mode-icon" aria-hidden="true">
+            <svg class="hero-status-icon is-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"></circle>
               <line x1="12" y1="2" x2="12" y2="4.5"></line>
               <line x1="12" y1="19.5" x2="12" y2="22"></line>
@@ -35,56 +24,90 @@
               <line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line>
               <line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line>
             </svg>
-            <svg class="hero-mode-icon is-moon" viewBox="0 0 24 24" fill="currentColor">
+            <svg class="hero-status-icon is-moon" viewBox="0 0 24 24" fill="currentColor">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </span>
-          <canvas id="moon-canvas" width="200" height="200" aria-hidden="true"></canvas>
-        </button>
-      </div>
-      <div class="hero-center">
-        <div class="hero-top-row">
-          <span id="hero-day" class="hero-day tabular-nums">--.-</span>
-          <span id="hero-age-unit" class="hero-age-unit">дн.</span>
-          <span id="hero-sup-top" class="hero-sup-top">--</span>
-          <span id="hero-zodiac-meta" class="hero-zodiac-meta"></span>
+          <span id="hero-trend" class="hero-trend" title="Тренд лунного цикла">▲</span>
+          <span id="hero-illumination" class="hero-illumination tabular-nums" title="Освещённость Луны">--.- %</span>
         </div>
-        <div class="hero-bottom-row">
-          <div id="hero-lunar-slot-first" class="lunar-day-slot">
-            <span id="hero-lunar-first" class="lunar-part tabular-nums">--</span>
-            <sup id="hero-lunar-first-time" class="lunar-part-time tabular-nums">--:--</sup>
+        <div class="hero-top-right-controls">
+          <button id="btn-copy-ai-prompt" class="hero-prompt-btn" type="button" title="Скопировать промпт для внешней ИИ-модели" aria-label="Промпт для ИИ">
+            <svg class="icon-svg icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <svg class="icon-svg icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span id="hero-prompt-label" class="hero-prompt-label">Промпт скопирован</span>
+          </button>
+          <button id="btn-speak-briefing" class="hero-tts-btn" type="button" title="Озвучить сводку" aria-label="Озвучить сводку" aria-pressed="false">
+            <svg class="icon-svg icon-speak" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg class="icon-svg icon-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="1.5"></rect>
+            </svg>
+          </button>
+          <div id="hero-personal-trend" class="hero-personal-trend hidden" title="Вектор личного ритма"></div>
+        </div>
+      </div>
+
+      <div class="hero-main-row">
+        <div class="hero-left">
+          <button id="btn-active-alarm" class="hero-alarm-btn hidden" type="button" title="Лунный будильник" aria-label="Отключить и озвучить будильник">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
+          <button type="button" id="hero-celestial-toggle" class="hero-celestial-toggle" title="Нажмите, чтобы переключить на солнечный режим" aria-label="Фаза Луны">
+            <span class="hero-celestial-mode-badge" aria-hidden="true">
+              <svg class="hero-mode-icon is-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4.5" fill="currentColor" stroke="none"></circle>
+                <line x1="12" y1="2" x2="12" y2="4.5"></line>
+                <line x1="12" y1="19.5" x2="12" y2="22"></line>
+                <line x1="4.93" y1="4.93" x2="6.7" y2="6.7"></line>
+                <line x1="17.3" y1="17.3" x2="19.07" y2="19.07"></line>
+                <line x1="2" y1="12" x2="4.5" y2="12"></line>
+                <line x1="19.5" y1="12" x2="22" y2="12"></line>
+                <line x1="4.93" y1="19.07" x2="6.7" y2="17.3"></line>
+                <line x1="17.3" y1="6.7" x2="19.07" y2="4.93"></line>
+              </svg>
+              <svg class="hero-mode-icon is-moon" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </span>
+            <canvas id="moon-canvas" width="200" height="200" aria-hidden="true"></canvas>
+          </button>
+        </div>
+        <div class="hero-center">
+          <div class="hero-top-row">
+            <span id="hero-day" class="hero-day tabular-nums">--.-</span>
+            <span id="hero-age-unit" class="hero-age-unit">дн.</span>
+            <span id="hero-sup-top" class="hero-sup-top">--</span>
+            <span id="hero-zodiac-meta" class="hero-zodiac-meta"></span>
           </div>
-          <span id="hero-bottom-slash" class="lunar-slash hidden">/</span>
-          <div id="hero-lunar-slot-second" class="lunar-day-slot">
-            <span id="hero-lunar-second" class="lunar-part tabular-nums">--</span>
-            <sup id="hero-lunar-second-time" class="lunar-part-time tabular-nums">--:--</sup>
+          <div class="hero-bottom-row">
+            <div id="hero-lunar-slot-first" class="lunar-day-slot">
+              <span id="hero-lunar-first" class="lunar-part tabular-nums">--</span>
+              <sup id="hero-lunar-first-time" class="lunar-part-time tabular-nums">--:--</sup>
+            </div>
+            <span id="hero-bottom-slash" class="lunar-slash hidden">/</span>
+            <div id="hero-lunar-slot-second" class="lunar-day-slot">
+              <span id="hero-lunar-second" class="lunar-part tabular-nums">--</span>
+              <sup id="hero-lunar-second-time" class="lunar-part-time tabular-nums">--:--</sup>
+            </div>
+          </div>
+          <div id="hero-rise-set" class="hero-rise-set tabular-nums">
+            <span id="hero-rise-wrap" class="hero-rs-item"><span id="hero-moonrise" class="hero-rs-val">--:--</span> <span id="hero-rise-label" class="hero-rs-word" data-i18n="horizon_rise_short">восход</span></span><span id="hero-transit-wrap" class="hero-rs-item"><span id="hero-sun-transit" class="hero-rs-val">--:--</span> <span id="hero-transit-label" class="hero-rs-word" data-i18n="horizon_culm_short">юг</span></span><span id="hero-set-wrap" class="hero-rs-item"><span id="hero-moonset" class="hero-rs-val">--:--</span> <span id="hero-set-label" class="hero-rs-word" data-i18n="horizon_set_short">заход</span></span><span id="hero-polar-status" class="hidden"></span>
           </div>
         </div>
-        <div id="hero-rise-set" class="hero-rise-set tabular-nums">
-          <span id="hero-rise-wrap" class="hero-rs-item"><span id="hero-moonrise" class="hero-rs-val">--:--</span> <span class="hero-rs-word" data-i18n="horizon_rise_short">восход</span></span><span id="hero-transit-wrap" class="hero-rs-item"><span id="hero-sun-transit" class="hero-rs-val">--:--</span> <span id="hero-transit-label" class="hero-rs-word" data-i18n="horizon_culm_short">юг</span></span><span id="hero-set-wrap" class="hero-rs-item"><span id="hero-moonset" class="hero-rs-val">--:--</span> <span class="hero-rs-word" data-i18n="horizon_set_short">заход</span></span><span id="hero-polar-status" class="hidden"></span>
-        </div>
       </div>
-      <div class="hero-tts-dock">
-        <button id="btn-copy-ai-prompt" class="hero-prompt-btn" type="button" title="Скопировать промпт для внешней ИИ-модели" aria-label="Промпт для ИИ">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span id="hero-prompt-label" class="hero-prompt-label">Промпт для ИИ скопирован</span>
-        </button>
-        <button id="btn-speak-briefing" class="hero-tts-btn" type="button" title="Озвучить сводку" aria-label="Озвучить сводку">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
-            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
-            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
-          </svg>
-        </button>
-        <button id="btn-stop-speech" class="hero-tts-btn is-stop hidden" type="button" title="Остановить озвучку" aria-label="Остановить озвучку">
-          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="1"></rect>
-          </svg>
-        </button>
-      </div>
+
       <div id="hero-light-gradient" class="hero-light-gradient" role="button" aria-label="Освещённость 24 ч" tabindex="0">
         <span id="hero-light-cursor-label" class="hero-light-cursor-label tabular-nums"></span>
         <span id="hero-light-cursor" class="hero-light-cursor" aria-hidden="true"></span>
@@ -193,7 +216,7 @@
             <div id="lunar-time-range-wrap" class="lunar-slider-wrap">
               <div class="lunar-slider-head">
                 <span class="field-label" data-i18n="label_lunar_time_slider">Время внутри лунных суток</span>
-                <span id="lunar-range-bounds" class="muted-meta tabular-nums"></span>
+                <span id="lunar-range-bounds" class="lunar-range-bounds tabular-nums"></span>
               </div>
               <input type="range" id="input-lunar-time-slider" class="lunar-time-slider" min="0" max="100" step="1" value="0" />
               <div id="lunar-time-slider-value" class="lunar-slider-readout tabular-nums"></div>
@@ -228,7 +251,7 @@
 
             <div id="solar-panel-year" class="solar-subpanel hidden">
               <div class="lunar-slider-wrap solar-slider-wrap">
-                <div class="lunar-slider-head">
+                <div class="lunar-slider-head solar-lon-head">
                   <label class="field-label" for="input-solar-lon-slider" data-i18n="label_solar_lon_slider">Эклиптическая долгота Солнца (0°–360°)</label>
                   <span id="solar-lon-value-badge" class="muted-meta tabular-nums"></span>
                 </div>
@@ -285,7 +308,7 @@
           </div>
 
           <label class="field-label" for="input-reminder-text" data-i18n="label_reminder_text">Текст заметки</label>
-          <textarea id="input-reminder-text" class="text-input textarea-input" rows="2" placeholder="Что важно сделать или учесть в этот день..." required></textarea>
+          <textarea id="input-reminder-text" class="text-input textarea-input" rows="2" placeholder="Что важно сделать или учесть в этот день..."></textarea>
 
           <div class="form-actions">
             <button type="button" id="btn-cancel-reminder" class="btn-ghost-compact" data-i18n="btn_cancel">Отмена</button>
@@ -347,6 +370,10 @@
                 <span data-i18n="slot_morning">Утро</span>
               </label>
               <input type="time" id="input-time-morning" class="text-input tabular-nums" aria-label="Утро" />
+              <label class="checkbox-row checkpoint-solar-toggle">
+                <input type="checkbox" id="input-morning-auto-solar" checked />
+                <span data-i18n="label_checkpoint_auto_solar">По Солнцу</span>
+              </label>
             </div>
             <div class="checkpoint-item">
               <label class="checkbox-row checkpoint-toggle">
@@ -354,6 +381,10 @@
                 <span data-i18n="slot_day">День</span>
               </label>
               <input type="time" id="input-time-day" class="text-input tabular-nums" aria-label="День" />
+              <label class="checkbox-row checkpoint-solar-toggle">
+                <input type="checkbox" id="input-day-auto-solar" checked />
+                <span data-i18n="label_checkpoint_auto_solar">По Солнцу</span>
+              </label>
             </div>
             <div class="checkpoint-item">
               <label class="checkbox-row checkpoint-toggle">
@@ -361,6 +392,10 @@
                 <span data-i18n="slot_evening">Вечер</span>
               </label>
               <input type="time" id="input-time-evening" class="text-input tabular-nums" aria-label="Вечер" />
+              <label class="checkbox-row checkpoint-solar-toggle">
+                <input type="checkbox" id="input-evening-auto-solar" checked />
+                <span data-i18n="label_checkpoint_auto_solar">По Солнцу</span>
+              </label>
             </div>
           </div>
           <div class="notif-toggles">

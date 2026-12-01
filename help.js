@@ -93,7 +93,7 @@ function parseHelpQueryContext() {
 
   const rawBirth = String(params.get('birth') || '').trim();
   const rawBirthTime = String(params.get('birthTime') || '').trim();
-  const validBirthTime = /^\d{2}:\d{2}$/.test(rawBirthTime) ? rawBirthTime : '';
+  const validBirthTime = /^\d{1,2}:\d{2}$/.test(rawBirthTime) ? rawBirthTime : '';
   const birthDate = parseBirthDateString(rawBirth, validBirthTime || null);
   let birthMoonAge = 5.0;
   if (birthDate) {
@@ -243,7 +243,7 @@ function formatSliderHour(hr) {
   const totalMin = Math.round(Math.max(0, Math.min(24, hr)) * 60);
   const hh = Math.floor(totalMin / 60) % 24;
   const mm = totalMin % 60;
-  return `${hh.toString().padStart(2, '0')}:${mm.toString().padStart(2, '0')}`;
+  return `${hh}:${mm.toString().padStart(2, '0')}`;
 }
 
 function setTimeSliderHour(hr) {
@@ -703,14 +703,27 @@ function startOfLocalDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
 }
 
+const HELP_SHORT_MONTHS = {
+  ru: ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'],
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'],
+  es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
+  fr: ['jan', 'fév', 'mar', 'avr', 'mai', 'jun', 'jul', 'aoû', 'sep', 'oct', 'nov', 'déc']
+};
+
+function getHelpShortMonth3(monthIndex) {
+  const raw = String((typeof ctx !== 'undefined' && ctx.lang) || 'ru').toLowerCase().slice(0, 2);
+  const list = HELP_SHORT_MONTHS[raw] || HELP_SHORT_MONTHS.ru;
+  return list[((monthIndex % 12) + 12) % 12];
+}
+
 function formatDateShort(date) {
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mm = String(date.getMonth() + 1).padStart(2, '0');
-  return `${dd}.${mm}`;
+  const dt = date instanceof Date ? date : new Date(date);
+  return `${dt.getDate()} ${getHelpShortMonth3(dt.getMonth())}`;
 }
 
 function formatClock(date) {
-  const hh = String(date.getHours()).padStart(2, '0');
+  const hh = String(date.getHours());
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
@@ -1213,7 +1226,7 @@ function drawHorizon() {
     hctx.stroke();
 
     hctx.fillStyle = '#8b91a8';
-    hctx.fillText(String(hr).padStart(2, '0'), gx, moonBarY + barH + 17);
+    hctx.fillText(String(hr), gx, moonBarY + barH + 17);
   }
 
   const curX = tlX + (time / 24) * tlW;
@@ -1460,9 +1473,15 @@ function updateHorizonPanels() {
     const line1 = document.createElement('div');
     line1.style.color = 'var(--text)';
     line1.style.fontWeight = '600';
+    const sameLunarDay =
+      sD.getFullYear() === eD.getFullYear() &&
+      sD.getMonth() === eD.getMonth() &&
+      sD.getDate() === eD.getDate();
     line1.textContent =
       `${h.horizon_lunar_link_label || 'Lunar day'} ${iv.day}: ` +
-      `${formatDateShort(sD)} ${formatClock(sD)} → ${formatDateShort(eD)} ${formatClock(eD)}`;
+      (sameLunarDay
+        ? `${formatDateShort(sD)} · ${formatClock(sD)}–${formatClock(eD)}`
+        : `${formatDateShort(sD)} ${formatClock(sD)} → ${formatDateShort(eD)} ${formatClock(eD)}`);
     const line2 = document.createElement('div');
     line2.className = 'step-subnote';
     line2.style.marginTop = '3px';
@@ -2316,17 +2335,19 @@ currentDaySlider.addEventListener('input', drawPersonal);
 
 function formatHelpCalendarDate(d) {
   if (!(d instanceof Date) || Number.isNaN(d.getTime())) return '—';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${dd}.${mm}.${yyyy}`;
+  return `${d.getDate()} ${getHelpShortMonth3(d.getMonth())} ${d.getFullYear()}`;
 }
 
 function formatBirthDisplayLabel() {
   if (!ctx.birthISO) return '';
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ctx.birthISO);
-  const datePart = m ? `${m[3]}.${m[2]}.${m[1]}` : ctx.birthISO;
-  return ctx.birthTime ? `${datePart} · ${ctx.birthTime}` : datePart;
+  const datePart = m
+    ? `${Number(m[3])} ${getHelpShortMonth3(Number(m[2]) - 1)} ${m[1]}`
+    : ctx.birthISO;
+  if (!ctx.birthTime) return datePart;
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(String(ctx.birthTime).trim());
+  const timePart = tm ? `${Number(tm[1])}:${tm[2]}` : ctx.birthTime;
+  return `${datePart} · ${timePart}`;
 }
 
 function getCurrentDailySolarSlotKey(slots, now = new Date()) {
@@ -2407,7 +2428,7 @@ function renderSunHelpSection() {
   }
 
   const birthDateObj = ctx.birthISO ? parseBirthDateString(ctx.birthISO, ctx.birthTime || null) : null;
-  const sr = birthDateObj ? computePersonalSolarState(birthDateObj, now) : null;
+  const sr = ctx.birthISO ? computePersonalSolarState(ctx.birthISO, now, ctx.birthTime || '') : null;
   const srMap = {
     phase_rise: labels.solar_personal_rise_full || 'Personal Rise',
     phase_peak: labels.solar_personal_peak_full || 'Personal Peak',
@@ -2442,7 +2463,7 @@ function renderSunHelpSection() {
       const descText = splitIdx > -1 ? rawText.slice(splitIdx + 3) : '';
       const degMatch = /^(.*?)\s*(\([^)]*°[^)]*\))\s*$/.exec(titleText);
       const cleanTitle = degMatch ? degMatch[1].trim() : titleText;
-      const inlineDeg = degMatch ? degMatch[2].trim() : '';
+      const inlineDeg = degMatch ? degMatch[2].replace(/^\((.*)\)$/, '$1').trim() : '';
 
       const head = document.createElement('div');
       head.className = 'sun-phase-head';
@@ -2470,7 +2491,7 @@ function renderSunHelpSection() {
         const rawRange = slot.key === 'solar_noon' && slot.rangeDeg
           ? String(slot.rangeDeg).replace(/^max\b/i, labels.solar_noon_alt_prefix || 'max')
           : '';
-        const degSuffix = rawRange ? ` (${rawRange})` : (inlineDeg ? ` · ${inlineDeg}` : '');
+        const degSuffix = rawRange ? ` · ${rawRange}` : (inlineDeg ? ` · ${inlineDeg}` : '');
         timeEl.textContent = `${timeTxt}${degSuffix}`;
       }
 
@@ -2562,15 +2583,18 @@ function renderSunHelpSection() {
     });
   }
 
-  // Dynamic Solar Return note (or friendly guest prompt)
+  // Dynamic Solar Return note + formatted 4-phase cards
+  const birthLon = sr
+    ? (Number.isFinite(sr.birthSunLon) ? sr.birthSunLon : (Number.isFinite(sr.natalSunLon) ? sr.natalSunLon : null))
+    : null;
   const srNoteEl = document.getElementById('sun-sr-dynamic-note');
   if (srNoteEl) {
-    if (sr && birthDateObj) {
-      const nextReturnRes = findNextDateForSolarLon(sr.natalSunLon, now);
+    if (sr && birthDateObj && Number.isFinite(birthLon)) {
+      const nextReturnRes = findNextDateForSolarLon(birthLon, now);
       const nextReturnDt = nextReturnRes?.exactDate || nextReturnRes?.triggerDate || null;
       const tpl = h.sun_sr_dynamic_tpl || '{phase} ({deltaDeg}°)';
       srNoteEl.textContent = tpl
-        .replace('{natalDeg}', sr.natalSunLon.toFixed(1))
+        .replace('{natalDeg}', birthLon.toFixed(1))
         .replace('{nextDate}', formatHelpCalendarDate(nextReturnDt))
         .replace('{phase}', srMap[sr.phaseKey])
         .replace('{deltaDeg}', sr.deltaDeg.toFixed(1));
@@ -2581,6 +2605,89 @@ function renderSunHelpSection() {
       srNoteEl.textContent = `${gTitle}: ${gBody}`;
       srNoteEl.classList.remove('hidden');
     }
+  }
+
+  const srListEl = document.getElementById('sun-sr-list');
+  if (srListEl) {
+    let cycleStart = null;
+    if (sr && birthDateObj && Number.isFinite(birthLon)) {
+      const oneYearAgo = new Date(now.getTime() - 372 * 86400000);
+      const firstCrossing = findNextDateForSolarLon(birthLon, oneYearAgo);
+      cycleStart = firstCrossing?.exactDate || firstCrossing?.triggerDate || null;
+      if (cycleStart) {
+        const secondCrossing = findNextDateForSolarLon(birthLon, new Date(cycleStart.getTime() + 20 * 86400000));
+        const secondDt = secondCrossing?.exactDate || secondCrossing?.triggerDate || null;
+        if (secondDt && secondDt.getTime() <= now.getTime()) {
+          cycleStart = secondDt;
+        }
+      }
+    }
+
+    const srDefs = [
+      { key: 'sun_sr_1', qKey: 'phase_rise', startOff: 0, endOff: 90, degLabel: '0°–90°' },
+      { key: 'sun_sr_2', qKey: 'phase_peak', startOff: 90, endOff: 180, degLabel: '90°–180°' },
+      { key: 'sun_sr_3', qKey: 'phase_decline', startOff: 180, endOff: 270, degLabel: '180°–270°' },
+      { key: 'sun_sr_4', qKey: 'phase_minimum', startOff: 270, endOff: 360, degLabel: '270°–360°' }
+    ];
+    srListEl.innerHTML = '';
+    srDefs.forEach((item) => {
+      const raw = String(h[item.key] || '');
+      const colonIdx = raw.indexOf(':');
+      const leftRaw = colonIdx > -1 ? raw.slice(0, colonIdx).trim() : raw.trim();
+      const descRaw = colonIdx > -1 ? raw.slice(colonIdx + 1).trim() : '';
+      const parenMatch = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(leftRaw);
+      const titleText = srMap[item.qKey] || (parenMatch ? parenMatch[1].trim() : leftRaw);
+      let rangeText = parenMatch ? parenMatch[2].replace(/,\s*/, ' · ').trim() : item.degLabel;
+
+      if (cycleStart && Number.isFinite(birthLon)) {
+        const startAnchor = new Date(cycleStart.getTime() + (item.startOff === 0 ? 0 : 10 * 86400000));
+        const pStart = item.startOff === 0
+          ? cycleStart
+          : (findNextDateForSolarLon((birthLon + item.startOff) % 360, startAnchor)?.exactDate || null);
+        const endAnchor = pStart ? new Date(pStart.getTime() + 10 * 86400000) : null;
+        const pEnd = endAnchor
+          ? (findNextDateForSolarLon((birthLon + item.endOff) % 360, endAnchor)?.exactDate || null)
+          : null;
+        if (pStart && pEnd) {
+          rangeText = `${item.degLabel} · ${formatHelpCalendarDate(pStart)} – ${formatHelpCalendarDate(pEnd)}`;
+        }
+      }
+
+      const descText = descRaw ? descRaw.charAt(0).toUpperCase() + descRaw.slice(1) : '';
+      const isNow = Boolean(sr && sr.phaseKey === item.qKey);
+
+      const li = document.createElement('li');
+      li.className = `sun-phase-item${isNow ? ' is-active' : ''}`;
+
+      const head = document.createElement('div');
+      head.className = 'sun-phase-head';
+
+      const titleEl = document.createElement('span');
+      titleEl.className = 'sun-phase-title';
+      titleEl.textContent = titleText;
+      if (isNow) {
+        const badge = document.createElement('span');
+        badge.className = 'sun-phase-badge';
+        badge.textContent = h.sun_now_badge || 'Now';
+        titleEl.appendChild(badge);
+      }
+      head.appendChild(titleEl);
+
+      if (rangeText) {
+        const rangeEl = document.createElement('span');
+        rangeEl.className = 'sun-phase-time';
+        rangeEl.textContent = rangeText;
+        head.appendChild(rangeEl);
+      }
+
+      li.appendChild(head);
+      if (descText) {
+        const bodyEl = document.createElement('span');
+        bodyEl.textContent = descText;
+        li.appendChild(bodyEl);
+      }
+      srListEl.appendChild(li);
+    });
   }
 }
 
@@ -2887,7 +2994,7 @@ async function loadCustomDictOverride() {
     applyHelpAppearance(resolvedTheme, resolvedFont);
 
     if (!ctx.birthISO && stateData.birthDate) {
-      const storedTime = /^\d{2}:\d{2}$/.test(String(stateData.birthTime || '')) ? String(stateData.birthTime) : '';
+      const storedTime = /^\d{1,2}:\d{2}$/.test(String(stateData.birthTime || '')) ? String(stateData.birthTime) : '';
       const storedBirth = parseBirthDateString(String(stateData.birthDate), storedTime || null);
       if (storedBirth) {
         ctx.birthISO = String(stateData.birthDate);
@@ -2900,7 +3007,7 @@ async function loadCustomDictOverride() {
           birthBSlider.value = Math.min(29.5, Math.max(0, (ctx.birthMoonAge + SYNODIC_MONTH / 2) % SYNODIC_MONTH)).toFixed(1);
         }
       }
-    } else if (ctx.birthISO && !ctx.birthTime && stateData.birthTime && /^\d{2}:\d{2}$/.test(String(stateData.birthTime))) {
+    } else if (ctx.birthISO && !ctx.birthTime && stateData.birthTime && /^\d{1,2}:\d{2}$/.test(String(stateData.birthTime))) {
       ctx.birthTime = String(stateData.birthTime);
       const recalculated = parseBirthDateString(ctx.birthISO, ctx.birthTime);
       if (recalculated) {

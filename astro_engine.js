@@ -682,7 +682,7 @@ export function findHorizonEventsForFn(altFn, jdStart, jdEnd, latDeg, lonDeg) {
         else hi = mid;
       }
       const riseJD = (lo + hi) * 0.5;
-      if (riseJD > jdStart + 0.0007 && riseJD < jdEnd - 0.0007) {
+      if (riseJD > jdStart + 1e-5 && riseJD < jdEnd - 1e-5) {
         rises.push(riseJD);
       }
     } else if (prevH >= 0 && curH < 0) {
@@ -694,7 +694,7 @@ export function findHorizonEventsForFn(altFn, jdStart, jdEnd, latDeg, lonDeg) {
         else hi = mid;
       }
       const setJD = (lo + hi) * 0.5;
-      if (setJD > jdStart + 0.0007 && setJD < jdEnd - 0.0007) {
+      if (setJD > jdStart + 1e-5 && setJD < jdEnd - 1e-5) {
         sets.push(setJD);
       }
     }
@@ -737,7 +737,7 @@ function findUpperTransitsBetween(raFn, jdStart, jdEnd, lonDeg) {
         else hi = mid;
       }
       const trJD = (lo + hi) * 0.5;
-      if (trJD > jdStart + 0.0007 && trJD < jdEnd - 0.0007) {
+      if (trJD > jdStart + 1e-5 && trJD < jdEnd - 1e-5) {
         transits.push(trJD);
       }
     }
@@ -897,7 +897,7 @@ export function getLunarDayAt(date) {
 }
 
 export function formatHM(date) {
-  const hh = String(date.getHours()).padStart(2, '0');
+  const hh = String(date.getHours());
   const mm = String(date.getMinutes()).padStart(2, '0');
   return `${hh}:${mm}`;
 }
@@ -1813,7 +1813,11 @@ export function getAgeClassKey(birthDateObj, targetDateObj) {
 }
 
 export function parseBirthDateString(birthDateStr, birthTimeStr = null) {
-  if (!birthDateStr || typeof birthDateStr !== 'string') return null;
+  if (!birthDateStr) return null;
+  if (birthDateStr instanceof Date) {
+    return Number.isNaN(birthDateStr.getTime()) ? null : new Date(birthDateStr.getTime());
+  }
+  if (typeof birthDateStr !== 'string') return null;
   const parts = birthDateStr.split('-').map(Number);
   if (parts.length !== 3 || parts.some(isNaN)) return null;
   let hours = 12;
@@ -2859,6 +2863,26 @@ export function findNextTriggerForSolarDaily(slotKey, afterDate = new Date()) {
     endDate: fallback,
     triggerDate: fallback
   };
+}
+
+export function resolveCheckpointSolarTimeStr(slotKey, targetDate = new Date(), fallbackTimeStr = '') {
+  const defaultMap = { morning: '08:30', day: '13:30', evening: '20:30' };
+  const slotMap = { morning: 'sunrise', day: 'solar_noon', evening: 'sunset' };
+  const fallback = /^\d{1,2}:\d{2}$/.test(String(fallbackTimeStr || '').trim())
+    ? (() => {
+        const [h, m] = String(fallbackTimeStr).trim().split(':').map(Number);
+        return `${String(Math.max(0, Math.min(23, h || 0))).padStart(2, '0')}:${String(Math.max(0, Math.min(59, m || 0))).padStart(2, '0')}`;
+      })()
+    : (defaultMap[slotKey] || '09:00');
+  const solarKey = slotMap[slotKey];
+  if (!solarKey) return fallback;
+  const ref = targetDate instanceof Date ? targetDate : new Date(targetDate);
+  const res = getSolarDailyPhaseSlot(solarKey, ref);
+  const dt = res && res.available ? (res.triggerDate || res.startDate) : null;
+  if (dt instanceof Date && !Number.isNaN(dt.getTime())) {
+    return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+  }
+  return fallback;
 }
 
 function lerpChannel(a, b, t) {

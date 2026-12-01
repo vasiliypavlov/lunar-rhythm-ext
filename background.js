@@ -13,6 +13,7 @@ import {
   findNextDateForSolarLon,
   findNextTriggerForLightAlt,
   getTimeSlot,
+  resolveCheckpointSolarTimeStr,
   setObserverCoords
 } from './astro_engine.js';
 
@@ -106,6 +107,9 @@ const DEFAULT_SETTINGS = {
     morningEnabled: true,
     dayEnabled: true,
     eveningEnabled: true,
+    morningAutoSolar: true,
+    dayAutoSolar: true,
+    eveningAutoSolar: true,
     alarmPushEnabled: true,
     morning: '08:30',
     day: '13:30',
@@ -182,6 +186,18 @@ async function getState() {
     typeof rawNotifs.eveningEnabled === 'boolean'
       ? rawNotifs.eveningEnabled
       : legacyCheckpoints;
+  const morningAutoSolar =
+    typeof rawNotifs.morningAutoSolar === 'boolean'
+      ? rawNotifs.morningAutoSolar
+      : DEFAULT_SETTINGS.notifications.morningAutoSolar;
+  const dayAutoSolar =
+    typeof rawNotifs.dayAutoSolar === 'boolean'
+      ? rawNotifs.dayAutoSolar
+      : DEFAULT_SETTINGS.notifications.dayAutoSolar;
+  const eveningAutoSolar =
+    typeof rawNotifs.eveningAutoSolar === 'boolean'
+      ? rawNotifs.eveningAutoSolar
+      : DEFAULT_SETTINGS.notifications.eveningAutoSolar;
   const alarmPushEnabled =
     typeof rawNotifs.alarmPushEnabled === 'boolean'
       ? rawNotifs.alarmPushEnabled
@@ -204,6 +220,9 @@ async function getState() {
       morningEnabled,
       dayEnabled,
       eveningEnabled,
+      morningAutoSolar,
+      dayAutoSolar,
+      eveningAutoSolar,
       alarmPushEnabled
     },
     reminders: Array.isArray(data.reminders) ? data.reminders : [],
@@ -308,13 +327,30 @@ async function syncAlarms() {
   // Periodic badge refresh every 15 minutes
   chrome.alarms.create(BADGE_ALARM, { periodInMinutes: 15 });
 
-  // Daily checkpoint alarms (controlled independently per time slot)
+  // Daily checkpoint alarms (controlled independently per time slot, fixed or solar)
+  const now = new Date();
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 12, 0, 0, 0);
   for (const slot of ['morning', 'day', 'evening']) {
     const slotEnabled = state.notifications[`${slot}Enabled`];
-    const timeStr = state.notifications[slot];
-    if (slotEnabled && timeStr) {
+    const autoSolar = state.notifications[`${slot}AutoSolar`] !== false;
+    const fallbackStr = state.notifications[slot] || DEFAULT_SETTINGS.notifications[slot];
+    if (!slotEnabled) continue;
+
+    if (autoSolar) {
+      const todaySolar = resolveCheckpointSolarTimeStr(slot, now, fallbackStr);
+      const [hh, mm] = todaySolar.split(':').map(Number);
+      let target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh || 0, mm || 0, 0, 0);
+      if (target.getTime() <= now.getTime() + 5000) {
+        const nextSolar = resolveCheckpointSolarTimeStr(slot, tomorrow, fallbackStr);
+        const [nh, nm] = nextSolar.split(':').map(Number);
+        target = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate(), nh || 0, nm || 0, 0, 0);
+      }
       chrome.alarms.create(`${CHECKPOINT_PREFIX}${slot}`, {
-        when: computeNextCheckpointTime(timeStr),
+        when: target.getTime()
+      });
+    } else if (fallbackStr) {
+      chrome.alarms.create(`${CHECKPOINT_PREFIX}${slot}`, {
+        when: computeNextCheckpointTime(fallbackStr),
         periodInMinutes: 24 * 60
       });
     }
@@ -489,7 +525,7 @@ async function handleReminderAlarm(reminderId) {
     const labels = dict.ui_labels || {};
     let badgeSub = `${rem.lunarDay || 1} ${labels.lunar_day_short || ''}`;
     if (rem.mode === 'solar_daily') {
-      badgeSub = labels[`solar_slot_${rem.solarSlot}_title`] || '☉';
+      badgeSub = String(labels[`solar_slot_${rem.solarSlot}_title`] || '☉').replace(/^\s*\d+\.\s*/, '').trim();
     } else if (rem.mode === 'solar_year') {
       badgeSub = `☀ ${Math.round(Number(rem.solarLon) || 0)}°`;
     } else if (rem.mode === 'light_alt') {
@@ -554,6 +590,10 @@ chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name.startsWith(CHECKPOINT_PREFIX)) {
     const slot = alarm.name.slice(CHECKPOINT_PREFIX.length);
     await showCheckpointNotification(slot);
+    const st = await getState();
+    if (st.notifications[`${slot}Enabled`] && st.notifications[`${slot}AutoSolar`] !== false) {
+      await syncAlarms();
+    }
     await updateBadge();
     return;
   }
