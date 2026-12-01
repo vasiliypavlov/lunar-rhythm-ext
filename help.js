@@ -2889,9 +2889,20 @@ function applyDictionaryLocalization() {
   if (natalNoteEl) {
     if (ctx.birthISO && !isGeneralScope) {
       const tpl = h.natal_profile_note_tpl || '{birth} · {age}';
-      natalNoteEl.textContent = tpl
+      const rendered = tpl
         .replace('{birth}', formatBirthDisplayLabel())
         .replace('{age}', ctx.birthMoonAge.toFixed(1));
+      const sepIdx = rendered.lastIndexOf(' · ');
+      natalNoteEl.innerHTML = '';
+      if (sepIdx !== -1) {
+        const line1 = document.createElement('div');
+        line1.textContent = rendered.slice(0, sepIdx).trim();
+        const line2 = document.createElement('div');
+        line2.textContent = rendered.slice(sepIdx + 3).trim();
+        natalNoteEl.append(line1, line2);
+      } else {
+        natalNoteEl.textContent = rendered;
+      }
       natalNoteEl.classList.remove('hidden');
     } else {
       natalNoteEl.classList.add('hidden');

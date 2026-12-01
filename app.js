@@ -317,6 +317,8 @@ let remindersFilterTab = 'lunar';
 let reminderFormMode = 'lunar';
 let solarSubMode = 'solar_daily';
 let solarYearTimeManuallyEdited = false;
+let solarYearDateManuallyEdited = false;
+let solarYearManualIso = null;
 let editingReminderId = null;
 let confirmSaveEmptyReminder = false;
 let reminderSelectedColor = 'none';
@@ -2596,6 +2598,16 @@ function updateStaticUILabels(dict) {
     calPickerBtn.title = labels.btn_pick_date || labels.label_calendar_date;
     calPickerBtn.setAttribute('aria-label', labels.btn_pick_date || labels.label_calendar_date);
   }
+  const solarYearDateEl = document.getElementById('input-solar-year-date');
+  if (solarYearDateEl) {
+    solarYearDateEl.setAttribute('aria-label', labels.label_calendar_date);
+    solarYearDateEl.placeholder = labels.placeholder_birth_date || 'dd.mm.yyyy';
+  }
+  const solarYearPickerBtn = document.getElementById('btn-solar-year-date-picker');
+  if (solarYearPickerBtn) {
+    solarYearPickerBtn.title = labels.btn_pick_date || labels.label_calendar_date;
+    solarYearPickerBtn.setAttribute('aria-label', labels.btn_pick_date || labels.label_calendar_date);
+  }
   const birthInputEl = document.getElementById('input-birth-date');
   birthInputEl.setAttribute('aria-label', labels.label_birth_date);
   birthInputEl.placeholder = labels.placeholder_birth_date || 'dd.mm.yyyy';
@@ -4166,10 +4178,11 @@ function renderCalendarMonthGrid(dict, labels, lang, effBirthDate) {
   if (!monthLabelEl || !weekdaysEl || !gridEl) return;
 
   const firstOfMonth = new Date(calendarGridYear, calendarGridMonth, 1, 12, 0, 0, 0);
-  monthLabelEl.textContent = firstOfMonth.toLocaleDateString(lang || 'ru-RU', {
+  const rawMonthLabel = firstOfMonth.toLocaleDateString(lang || 'ru-RU', {
     month: 'long',
     year: 'numeric'
   });
+  monthLabelEl.textContent = rawMonthLabel.replace(/\s+г\.?$/i, '').trim();
 
   weekdaysEl.innerHTML = '';
   for (let i = 0; i < 7; i++) {
@@ -4442,6 +4455,8 @@ function renderSolarYearUI() {
   const wheelTicksEl = document.getElementById('solar-wheel-ticks');
   const previewEl = document.getElementById('solar-year-preview');
   const timeInputEl = document.getElementById('input-solar-year-time');
+  const dateInputEl = document.getElementById('input-solar-year-date');
+  const datePickerEl = document.getElementById('input-solar-year-date-picker');
   if (!sliderEl || !personalTrackEl || !wheelTicksEl || !previewEl) return;
 
   const dict = getActiveDictionary();
@@ -4499,6 +4514,8 @@ function renderSolarYearUI() {
       btn.addEventListener('click', () => {
         sliderEl.value = String(Math.round(tickLon));
         solarYearTimeManuallyEdited = false;
+        solarYearDateManuallyEdited = false;
+        solarYearManualIso = null;
         renderSolarYearUI();
       });
       ticksRow.appendChild(btn);
@@ -4552,6 +4569,8 @@ function renderSolarYearUI() {
     btn.addEventListener('click', () => {
       sliderEl.value = String(pt.deg);
       solarYearTimeManuallyEdited = false;
+      solarYearDateManuallyEdited = false;
+      solarYearManualIso = null;
       renderSolarYearUI();
     });
     wheelTicksEl.appendChild(btn);
@@ -4559,7 +4578,21 @@ function renderSolarYearUI() {
 
   const yInfo = getSolarYearPhaseInfo(lonDeg, personalSolar ? personalSolar.birthSunLon : null);
   let nextOcc;
-  if (!solarYearTimeManuallyEdited && timeInputEl) {
+  const parsedManualDate = solarYearDateManuallyEdited && solarYearManualIso
+    ? parseBirthDateString(solarYearManualIso)
+    : null;
+  if (parsedManualDate) {
+    const manualMoment = new Date(
+      parsedManualDate.getFullYear(),
+      parsedManualDate.getMonth(),
+      parsedManualDate.getDate(),
+      Math.floor(mins / 60),
+      mins % 60,
+      0,
+      0
+    );
+    nextOcc = { exactDate: manualMoment, triggerDate: manualMoment };
+  } else if (!solarYearTimeManuallyEdited && timeInputEl) {
     let candidate = findNextDateForSolarLon(lonDeg, now, 1439);
     if (candidate.exactDate && candidate.exactDate.getTime() <= now.getTime() + 5000) {
       const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
@@ -4574,6 +4607,13 @@ function renderSolarYearUI() {
     nextOcc = findNextDateForSolarLon(lonDeg, now, mins);
   }
   const exactMoment = nextOcc.exactDate || nextOcc.triggerDate;
+  const exactIso = toISODate(exactMoment);
+  if (dateInputEl && document.activeElement !== dateInputEl) {
+    dateInputEl.value = formatIsoToDisplayDateCompact(exactIso);
+  }
+  if (datePickerEl) {
+    datePickerEl.value = exactIso;
+  }
   const seasonMap = {
     phase_rise: labels.solar_season_rise || 'Разгон / Весенний рост',
     phase_peak: labels.solar_season_peak || 'Пик / Летняя кульминация',
@@ -4701,9 +4741,16 @@ function openReminderFormForEdit(rem) {
       const mm = String(timeMins % 60).padStart(2, '0');
       yrTimeEl.value = `${hh}:${mm}`;
     }
+    const yrDateEl = document.getElementById('input-solar-year-date');
+    const yrPickerEl = document.getElementById('input-solar-year-date-picker');
+    const yrIso = rem.dateISO || toISODate(refDate);
+    if (yrDateEl) yrDateEl.value = formatIsoToDisplayDateCompact(yrIso);
+    if (yrPickerEl) yrPickerEl.value = yrIso;
     const repYrEl = document.getElementById('input-solar-year-repeat');
     if (repYrEl) repYrEl.checked = Boolean(rem.repeatYearly);
     solarYearTimeManuallyEdited = true;
+    solarYearDateManuallyEdited = Boolean(rem.dateISO || rem.nextTriggerAt);
+    solarYearManualIso = yrIso;
     renderSolarYearUI();
   } else {
     setReminderFormMode(rem.mode === 'date' ? 'date' : 'lunar');
@@ -5137,7 +5184,10 @@ function renderRemindersList(dict) {
     let bucketTitle = labels.date_group_undated || 'Без даты';
     if (dt instanceof Date && !Number.isNaN(dt.getTime())) {
       bucketKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
-      const rawTitle = dt.toLocaleDateString(dateLang, { month: 'long', year: 'numeric' });
+      const rawTitle = dt
+        .toLocaleDateString(dateLang, { month: 'long', year: 'numeric' })
+        .replace(/\s+г\.?$/i, '')
+        .trim();
       bucketTitle = rawTitle ? rawTitle.charAt(0).toUpperCase() + rawTitle.slice(1) : bucketKey;
     }
     let bucket = dateBucketMap.get(bucketKey);
@@ -5165,12 +5215,19 @@ function formatIsoToDisplayDate(isoStr) {
   return `${m[3]}.${m[2]}.${m[1]}`;
 }
 
+function formatIsoToDisplayDateCompact(isoStr) {
+  if (!isoStr || typeof isoStr !== 'string') return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoStr.trim());
+  if (!m) return '';
+  return `${Number(m[3])}.${m[2]}.${m[1]}`;
+}
+
 function parseDisplayOrIsoDate(raw) {
   if (!raw || typeof raw !== 'string') return null;
   const s = raw.trim();
   let y, m, d;
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  const dmyMatch = /^(\d{2})[.\/:-](\d{2})[.\/:-](\d{4})$/.exec(s);
+  const dmyMatch = /^(\d{1,2})[.\/:-](\d{1,2})[.\/:-](\d{4})$/.exec(s);
   if (isoMatch) {
     y = Number(isoMatch[1]);
     m = Number(isoMatch[2]);
@@ -6567,6 +6624,8 @@ function bindEvents() {
     const solarYearTimeEl = document.getElementById('input-solar-year-time');
     if (solarYearTimeEl) solarYearTimeEl.value = '09:00';
     solarYearTimeManuallyEdited = false;
+    solarYearDateManuallyEdited = false;
+    solarYearManualIso = null;
     const solarYearRepeat = document.getElementById('input-solar-year-repeat');
     if (solarYearRepeat) solarYearRepeat.checked = true;
     document.getElementById('input-reminder-text').value = '';
@@ -6706,19 +6765,85 @@ function bindEvents() {
   if (solarLonSliderEl) {
     const onLonChange = () => {
       solarYearTimeManuallyEdited = false;
+      solarYearDateManuallyEdited = false;
+      solarYearManualIso = null;
       renderSolarYearUI();
     };
     solarLonSliderEl.addEventListener('input', onLonChange);
     solarLonSliderEl.addEventListener('change', onLonChange);
   }
   const solarYearTimeInputEl = document.getElementById('input-solar-year-time');
+  const solarYearDateInputEl = document.getElementById('input-solar-year-date');
+  const solarYearDatePickerEl = document.getElementById('input-solar-year-date-picker');
+  const syncSolarLonFromManualDate = (iso) => {
+    const baseDt = parseBirthDateString(iso);
+    if (!baseDt) return;
+    const timeVal = (solarYearTimeInputEl && solarYearTimeInputEl.value) || '09:00';
+    const [hh, mm] = timeVal.split(':').map(Number);
+    const targetMoment = new Date(
+      baseDt.getFullYear(),
+      baseDt.getMonth(),
+      baseDt.getDate(),
+      Number.isFinite(hh) ? hh : 9,
+      Number.isFinite(mm) ? mm : 0,
+      0,
+      0
+    );
+    const sunLon = norm360(getSunPosition(toJulianDay(targetMoment)).lon);
+    if (solarLonSliderEl) solarLonSliderEl.value = String(Math.round(sunLon));
+    solarYearDateManuallyEdited = true;
+    solarYearManualIso = iso;
+    if (solarYearDatePickerEl) solarYearDatePickerEl.value = iso;
+    renderSolarYearUI();
+  };
   if (solarYearTimeInputEl) {
     const onYearTimeChange = () => {
       solarYearTimeManuallyEdited = true;
-      renderSolarYearUI();
+      if (solarYearDateManuallyEdited && solarYearManualIso) {
+        syncSolarLonFromManualDate(solarYearManualIso);
+      } else {
+        renderSolarYearUI();
+      }
     };
     solarYearTimeInputEl.addEventListener('change', onYearTimeChange);
     solarYearTimeInputEl.addEventListener('input', onYearTimeChange);
+  }
+  if (solarYearDateInputEl) {
+    solarYearDateInputEl.addEventListener('input', (e) => {
+      const cleaned = String(e.target.value || '').replace(/[^0-9./:-]/g, '').slice(0, 10);
+      if (e.target.value !== cleaned) e.target.value = cleaned;
+      const trimmed = cleaned.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed) || /^\d{1,2}[./:-]\d{1,2}[./:-]\d{4}$/.test(trimmed)) {
+        const parsedIso = parseDisplayOrIsoDate(trimmed);
+        if (parsedIso) {
+          syncSolarLonFromManualDate(parsedIso);
+        }
+      }
+    });
+    const commitSolarYearDate = (e) => {
+      const trimmed = String(e.target.value || '').trim();
+      if (!trimmed) {
+        solarYearDateManuallyEdited = false;
+        solarYearManualIso = null;
+        renderSolarYearUI();
+        return;
+      }
+      const parsedIso = parseDisplayOrIsoDate(trimmed);
+      if (parsedIso) {
+        e.target.value = formatIsoToDisplayDateCompact(parsedIso);
+        syncSolarLonFromManualDate(parsedIso);
+      }
+    };
+    solarYearDateInputEl.addEventListener('blur', commitSolarYearDate);
+    solarYearDateInputEl.addEventListener('change', commitSolarYearDate);
+  }
+  if (solarYearDatePickerEl) {
+    solarYearDatePickerEl.addEventListener('change', (e) => {
+      const iso = e.target.value;
+      if (!iso) return;
+      if (solarYearDateInputEl) solarYearDateInputEl.value = formatIsoToDisplayDateCompact(iso);
+      syncSolarLonFromManualDate(iso);
+    });
   }
 
   // Sort/group mode buttons
@@ -6889,8 +7014,23 @@ function bindEvents() {
         const timeVal = document.getElementById('input-solar-year-time')?.value || '09:00';
         const [hh, mm] = timeVal.split(':').map(Number);
         const timeMinutes = (Number.isFinite(hh) ? hh : 9) * 60 + (Number.isFinite(mm) ? mm : 0);
-        const occ = findNextDateForSolarLon(lonDeg, now, timeMinutes);
-        const nextDate = occ.triggerDate;
+        const rawYearDate = document.getElementById('input-solar-year-date')?.value?.trim() || '';
+        const parsedManualIso = solarYearDateManuallyEdited ? parseDisplayOrIsoDate(rawYearDate) : null;
+        let nextDate;
+        if (parsedManualIso) {
+          const baseDt = parseBirthDateString(parsedManualIso) || new Date();
+          nextDate = new Date(
+            baseDt.getFullYear(),
+            baseDt.getMonth(),
+            baseDt.getDate(),
+            Math.floor(timeMinutes / 60),
+            timeMinutes % 60,
+            0,
+            0
+          );
+        } else {
+          nextDate = findNextDateForSolarLon(lonDeg, now, timeMinutes).triggerDate;
+        }
         const summary = getCalendarDayLunarSummary(nextDate, nextDate);
         savedRem = {
           id: existingRem ? existingRem.id : `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,

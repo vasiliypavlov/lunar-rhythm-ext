@@ -2025,6 +2025,11 @@ body {
   min-width: 112px;
 }
 
+.solar-year-date-wrap {
+  flex: 0 0 auto;
+  width: 148px;
+}
+
 .reminder-color-row {
   display: flex;
   align-items: center;
