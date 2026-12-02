@@ -712,6 +712,10 @@ body {
   scrollbar-color: var(--scrollbar-thumb) transparent;
 }
 
+.app-shell.is-header-hidden .main-content {
+  padding-top: 10px;
+}
+
 .main-content::-webkit-scrollbar {
   width: 5px;
 }
@@ -2250,6 +2254,13 @@ body {
   align-items: center;
   justify-content: center;
   gap: 4px;
+}
+
+.icon-btn-tiny .icon-svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .icon-btn-tiny:hover {

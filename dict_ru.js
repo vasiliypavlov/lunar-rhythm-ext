@@ -647,6 +647,8 @@ export const DICT_RU = {
     "msg_dict_error": "Ошибка файла",
     "reminder_prefix_tts": "Напоминание на текущие лунные сутки.",
     "reminder_prefix_solar_tts": "Напоминание на текущие сутки.",
+    "reminder_prefix_date_tts": "Напоминание на {date}.",
+    "reminder_prefix_lunar_other_tts": "Напоминание на {lunar}.",
     "alarm_ring_title": "Будильник",
     "alarm_ring_empty": "Время срабатывания напоминания",
     "btn_alarm_speak": "Озвучить",

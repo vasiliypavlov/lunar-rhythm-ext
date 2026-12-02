@@ -647,6 +647,8 @@ export const DICT_EN = {
     "msg_dict_error": "File error",
     "reminder_prefix_tts": "Reminder for the current lunar day.",
     "reminder_prefix_solar_tts": "Reminder for today.",
+    "reminder_prefix_date_tts": "Reminder for {date}.",
+    "reminder_prefix_lunar_other_tts": "Reminder for {lunar}.",
     "alarm_ring_title": "Alarm",
     "alarm_ring_empty": "Scheduled reminder alert",
     "btn_alarm_speak": "Speak",

@@ -908,12 +908,80 @@ function isSolarReminderMode(remOrInfo) {
   return false;
 }
 
+const ICON_POWER_SVG = `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path><line x1="12" y1="2" x2="12" y2="12"></line></svg>`;
+const ICON_SPEAK_SVG = `<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`;
+
+const RU_MONTHS_GENITIVE = [
+  'января', 'февраля', 'марта', 'апреля', 'мая', 'июня',
+  'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'
+];
+
+function formatSpeechDateWithWeekday(dateObj, dict = getActiveDictionary()) {
+  const dt = dateObj instanceof Date ? dateObj : new Date(dateObj || Date.now());
+  const lang = dict?.meta?.lang || 'ru-RU';
+  const baseLang = String(lang).split('-')[0].toLowerCase();
+  const weekday = dt.toLocaleDateString(lang, { weekday: 'long' });
+  if (baseLang === 'ru') {
+    const dayOrd = `${dt.getDate()}-е`;
+    const monthGen = RU_MONTHS_GENITIVE[dt.getMonth()] || dt.toLocaleDateString('ru-RU', { month: 'long' });
+    return `${dayOrd} ${monthGen} ${dt.getFullYear()} года, ${weekday.toLowerCase()}`;
+  }
+  const fullDate = dt.toLocaleDateString(lang, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+  return baseLang === 'en' ? `${weekday}, ${fullDate}` : `${weekday.toLowerCase()}, ${fullDate}`;
+}
+
 function getReminderSpeechPrefix(remOrInfo, dict = getActiveDictionary()) {
   const labels = getUILabels(dict);
-  if (isSolarReminderMode(remOrInfo)) {
-    return labels.reminder_prefix_solar_tts || labels.reminder_prefix_tts || '';
+  const now = new Date();
+  const lang = dict?.meta?.lang || 'ru-RU';
+  const baseLang = String(lang).split('-')[0].toLowerCase();
+  const effMode = remOrInfo?.originalMode || remOrInfo?.mode || 'lunar';
+
+  let targetDate = null;
+  if (remOrInfo?.speechTargetDate instanceof Date && !Number.isNaN(remOrInfo.speechTargetDate.getTime())) {
+    targetDate = remOrInfo.speechTargetDate;
+  } else if (typeof remOrInfo?.nextTriggerAt === 'number' && Number.isFinite(remOrInfo.nextTriggerAt)) {
+    targetDate = new Date(remOrInfo.nextTriggerAt);
+  } else if (remOrInfo?.dateISO) {
+    targetDate = parseBirthDateString(remOrInfo.dateISO);
   }
-  return labels.reminder_prefix_tts || '';
+  if (!targetDate || Number.isNaN(targetDate.getTime())) {
+    targetDate = now;
+  }
+
+  const isTargetToday = isSameCalendarDay(targetDate, now);
+
+  if (effMode === 'date' || isSolarReminderMode(remOrInfo)) {
+    if (isTargetToday) {
+      return labels.reminder_prefix_solar_tts || labels.reminder_prefix_tts || '';
+    }
+    const dateWithWeekday = formatSpeechDateWithWeekday(targetDate, dict);
+    return (labels.reminder_prefix_date_tts || 'Напоминание на {date}.').replace('{date}', dateWithWeekday);
+  }
+
+  const nowSummary = getCalendarDayLunarSummary(now, now);
+  const remDay = Number(remOrInfo?.lunarDay) || nowSummary.activeLunarDay;
+  const isCurrentLunarDay =
+    remDay === nowSummary.activeLunarDay &&
+    (isTargetToday || Math.abs(targetDate.getTime() - now.getTime()) < 36 * 3600000);
+
+  if (isCurrentLunarDay) {
+    return labels.reminder_prefix_tts || '';
+  }
+
+  const dayOrd =
+    baseLang === 'ru'
+      ? getRuOrdinalNumeric(remDay)
+      : baseLang === 'en'
+      ? toEnglishOrdinal(remDay)
+      : String(remDay);
+  const dateWithWeekday = formatSpeechDateWithWeekday(targetDate, dict);
+  const lunarPhrase = `${dayOrd} ${labels.lunar_day_full || 'лунные сутки'}, ${dateWithWeekday}`;
+  return (labels.reminder_prefix_lunar_other_tts || 'Напоминание на {lunar}.').replace('{lunar}', lunarPhrase);
 }
 
 function getReminderSpeakArgs(rawText, remOrInfo, dict = getActiveDictionary()) {
@@ -2702,7 +2770,9 @@ function renderAlarmRingOverlay(dict = getActiveDictionary()) {
     titleEl.textContent = alarm.title || alarm.labelTag || labels.alarm_ring_title || 'Будильник';
   }
   if (textEl) {
-    textEl.textContent = alarm.text || labels.alarm_ring_empty || '';
+    const cleanText = String(alarm.text || '').trim();
+    textEl.textContent = cleanText;
+    textEl.classList.toggle('hidden', !cleanText);
   }
   overlay.classList.remove('hidden');
   startWebAlarmRing();
@@ -4571,9 +4641,11 @@ function openDayNotePanel(dateObj, summary, personal) {
     const speakBtn = document.createElement('button');
     speakBtn.type = 'button';
     speakBtn.className = 'icon-btn-tiny';
-    speakBtn.textContent = labels.btn_speak;
+    speakBtn.innerHTML = ICON_SPEAK_SVG;
+    speakBtn.title = labels.btn_speak;
+    speakBtn.setAttribute('aria-label', labels.btn_speak);
     speakBtn.addEventListener('click', () => {
-      const args = getReminderSpeakArgs(displayText, rem, dict);
+      const args = getReminderSpeakArgs(displayText, { ...rem, speechTargetDate: dateObj }, dict);
       speakText(args.text, args.prefix);
     });
     row.append(textSpan, speakBtn);
@@ -5186,10 +5258,10 @@ function renderReminderCard(rem, labels, container, dict = getActiveDictionary()
         <button type="button" class="icon-btn-tiny danger" data-act="delete">✕</button>
       </div>
       <div class="reminder-actions-right">
-        <button type="button" class="icon-btn-tiny${rem.enabled ? ' is-active' : ''}" data-act="toggle">⏻</button>
+        <button type="button" class="icon-btn-tiny${rem.enabled ? ' is-active' : ''}" data-act="toggle">${ICON_POWER_SVG}</button>
         <button type="button" class="icon-btn-tiny${isRepeatActive ? ' is-active' : ''}" data-act="repeat"${isRecurring ? '' : ' disabled'}>↻</button>
         <button type="button" class="icon-btn-tiny" data-act="edit">✎</button>
-        <button type="button" class="icon-btn-tiny" data-act="speak">🔊</button>
+        <button type="button" class="icon-btn-tiny" data-act="speak">${ICON_SPEAK_SVG}</button>
       </div>
     </div>
   `;
@@ -6614,6 +6686,11 @@ function bindEvents() {
     const allowed = ['today', 'reminders', 'settings'];
     const target = allowed.includes(tabName) ? tabName : 'today';
     activeTab = target;
+    const appEl = document.getElementById('app');
+    const heroEl = document.getElementById('hero-card');
+    const hideHeader = target === 'reminders' || target === 'settings';
+    if (appEl) appEl.classList.toggle('is-header-hidden', hideHeader);
+    if (heroEl) heroEl.classList.toggle('hidden', hideHeader);
     document.querySelectorAll('.nav-tab').forEach(b => b.classList.toggle('active', b.dataset?.tab === target));
     document.querySelectorAll('.tab-panel').forEach(panel => {
       panel.classList.toggle('active', panel.id === `tab-${target}`);
@@ -6771,9 +6848,7 @@ function bindEvents() {
         activeAlarm: null
       });
       renderUI();
-      if (new URLSearchParams(window.location.search).get('ring') === '1') {
-        window.close();
-      }
+      window.close();
     });
   }
   const ringDismissBtn = document.getElementById('btn-alarm-ring-dismiss');
@@ -6784,9 +6859,7 @@ function bindEvents() {
       appState.activeAlarm = null;
       await extBridge.saveState({ ringingAlarm: null, activeAlarm: null });
       renderUI();
-      if (new URLSearchParams(window.location.search).get('ring') === '1') {
-        window.close();
-      }
+      window.close();
     });
   }
 

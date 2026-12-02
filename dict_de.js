@@ -647,6 +647,8 @@ export const DICT_DE = {
     "msg_dict_error": "Dateifehler",
     "reminder_prefix_tts": "Erinnerung für den aktuellen Mondtag.",
     "reminder_prefix_solar_tts": "Erinnerung für heute.",
+    "reminder_prefix_date_tts": "Erinnerung für {date}.",
+    "reminder_prefix_lunar_other_tts": "Erinnerung für {lunar}.",
     "alarm_ring_title": "Wecker",
     "alarm_ring_empty": "Geplante Erinnerung",
     "btn_alarm_speak": "Vorlesen",

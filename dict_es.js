@@ -647,6 +647,8 @@ export const DICT_ES = {
     "msg_dict_error": "Error de archivo",
     "reminder_prefix_tts": "Recordatorio para el día lunar actual.",
     "reminder_prefix_solar_tts": "Recordatorio para hoy.",
+    "reminder_prefix_date_tts": "Recordatorio para el {date}.",
+    "reminder_prefix_lunar_other_tts": "Recordatorio para {lunar}.",
     "alarm_ring_title": "Alarma",
     "alarm_ring_empty": "Aviso del recordatorio programado",
     "btn_alarm_speak": "Leer en voz alta",

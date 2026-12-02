@@ -548,6 +548,15 @@ function isSolarReminderMode(rem) {
 }
 
 async function openLoudAlarmWindow() {
+  try {
+    if (chrome.action && typeof chrome.action.openPopup === 'function') {
+      await chrome.action.openPopup();
+      return;
+    }
+  } catch {
+    // Fallback when Chrome is unfocused, minimized, or openPopup() is unavailable
+  }
+
   const ringUrl = chrome.runtime.getURL('popup.html?ring=1');
   try {
     if (chrome.windows && typeof chrome.windows.create === 'function') {
@@ -579,21 +588,23 @@ async function handleReminderAlarm(reminderId) {
   if (!rem || !rem.enabled) return;
 
   const isSolar = isSolarReminderMode(rem);
-  const fallbackPrefix = isSolar
-    ? (labels.reminder_prefix_solar_tts || labels.reminder_prefix_tts || '')
-    : (labels.reminder_prefix_tts || '');
+  const effMode = rem.originalMode || rem.mode || 'lunar';
+  const fallbackPrefix =
+    isSolar || effMode === 'date'
+      ? (labels.reminder_prefix_solar_tts || labels.reminder_prefix_tts || '')
+      : (labels.reminder_prefix_tts || '');
 
   const badgeSub = formatUnifiedReminderTitle(rem, labels, dict);
 
-  const effectiveMode = rem.originalMode || rem.mode || 'lunar';
   const effectiveLightBody = rem.originalLightBody || rem.lightBody || null;
+  const cleanUserText = String(rem.text || '').trim();
 
   // Always activate alarm state in storage regardless of alarmPushEnabled
   const activeAlarm = {
     id: rem.id,
-    text: rem.text || fallbackPrefix,
-    hasUserText: Boolean(String(rem.text || '').trim()),
-    mode: effectiveMode,
+    text: cleanUserText,
+    hasUserText: Boolean(cleanUserText),
+    mode: effMode,
     lightBody: effectiveLightBody,
     lunarDay: rem.lunarDay,
     labelTag: badgeSub,
@@ -664,7 +675,7 @@ async function handleReminderAlarm(reminderId) {
 
   if (state.notifications.alarmPushEnabled) {
     const title = badgeSub;
-    const message = rem.text || fallbackPrefix;
+    const message = cleanUserText || fallbackPrefix;
     const notifId = `reminder:${rem.id}:${Date.now()}`;
 
     await chrome.notifications.create(notifId, {
