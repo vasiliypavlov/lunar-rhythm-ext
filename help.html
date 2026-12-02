@@ -284,6 +284,14 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  .phase-info-row.is-stacked {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .phase-info-row.is-stacked strong {
+    text-align: left;
+  }
   .help-dict-tabs {
     display: flex;
     gap: 6px;
@@ -1068,11 +1076,11 @@
           <span class="phase-info-label" data-i18n="sun_altitude_now">Высота Солнца</span>
           <strong id="sun-live-alt-val">—</strong>
         </div>
-        <div class="phase-info-row">
+        <div class="phase-info-row is-stacked">
           <span class="phase-info-label" data-i18n="sun_live_season">Астрономическая фаза</span>
           <strong id="sun-live-season-val">—</strong>
         </div>
-        <div class="phase-info-row hidden" id="sun-live-sr-row">
+        <div class="phase-info-row is-stacked hidden" id="sun-live-sr-row">
           <span class="phase-info-label" data-i18n="sun_live_solar_return">Личный Соляр</span>
           <strong id="sun-live-sr-val">—</strong>
         </div>

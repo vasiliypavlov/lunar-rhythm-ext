@@ -32,6 +32,12 @@
           <span id="hero-illumination" class="hero-illumination tabular-nums" title="Освещённость Луны">--.- %</span>
         </div>
         <div class="hero-top-right-controls">
+          <button id="btn-active-alarm" class="hero-alarm-btn hidden" type="button" title="Лунный будильник" aria-label="Отключить и озвучить будильник">
+            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </button>
           <button id="btn-copy-ai-prompt" class="hero-prompt-btn" type="button" title="Скопировать промпт для внешней ИИ-модели" aria-label="Промпт для ИИ">
             <svg class="icon-svg icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -58,12 +64,6 @@
 
       <div class="hero-main-row">
         <div class="hero-left">
-          <button id="btn-active-alarm" class="hero-alarm-btn hidden" type="button" title="Лунный будильник" aria-label="Отключить и озвучить будильник">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-            </svg>
-          </button>
           <button type="button" id="hero-celestial-toggle" class="hero-celestial-toggle" title="Нажмите, чтобы переключить на солнечный режим" aria-label="Фаза Луны">
             <span class="hero-celestial-mode-badge" aria-hidden="true">
               <svg class="hero-mode-icon is-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -213,13 +213,12 @@
           <div id="mode-panel-lunar" class="mode-panel">
             <label class="field-label" for="input-lunar-day" data-i18n="label_lunar_day_range">Номер лунных суток (1–30)</label>
             <select id="input-lunar-day" class="select-input tabular-nums"></select>
+            <label class="field-label" for="input-lunar-time-slider" data-i18n="label_lunar_time_slider">Время внутри лунных суток</label>
             <div id="lunar-time-range-wrap" class="lunar-slider-wrap">
-              <div class="lunar-slider-head">
-                <span class="field-label" data-i18n="label_lunar_time_slider">Время внутри лунных суток</span>
-                <span id="lunar-range-bounds" class="lunar-range-bounds tabular-nums"></span>
-              </div>
-              <input type="range" id="input-lunar-time-slider" class="lunar-time-slider" min="0" max="100" step="1" value="0" />
               <div id="lunar-time-slider-value" class="lunar-slider-readout tabular-nums"></div>
+              <input type="range" id="input-lunar-time-slider" class="lunar-time-slider" min="0" max="100" step="1" value="0" />
+              <div id="lunar-range-bounds" class="lunar-range-bounds tabular-nums"></div>
+              <div id="lunar-range-zodiac" class="lunar-range-zodiac"></div>
             </div>
             <label class="checkbox-row">
               <input type="checkbox" id="input-repeat-monthly" />
@@ -290,18 +289,20 @@
           </div>
 
           <div id="mode-panel-date" class="mode-panel hidden">
-            <label class="field-label" for="input-calendar-date" data-i18n="label_calendar_date">Календарная дата</label>
-            <div class="birth-date-wrap">
-              <input type="text" id="input-calendar-date" class="text-input birth-date-input tabular-nums" inputmode="numeric" maxlength="10" placeholder="дд.мм.гггг" autocomplete="off" aria-label="Календарная дата" />
-              <button type="button" id="btn-calendar-date-picker" class="birth-date-picker-btn" aria-label="Выбрать дату в календаре" title="Выбрать дату в календаре">
-                <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-              </button>
-              <input type="date" id="input-calendar-date-picker" class="birth-date-native-picker" tabindex="-1" aria-hidden="true" />
+            <div class="calendar-time-row">
+              <label class="field-label" for="input-calendar-date" data-i18n="label_calendar_date">Календарная дата</label>
+              <div class="birth-date-wrap solar-year-date-wrap">
+                <input type="text" id="input-calendar-date" class="text-input birth-date-input tabular-nums" inputmode="numeric" maxlength="10" placeholder="дд.мм.гггг" autocomplete="off" aria-label="Календарная дата" />
+                <button type="button" id="btn-calendar-date-picker" class="birth-date-picker-btn" aria-label="Выбрать дату в календаре" title="Выбрать дату в календаре">
+                  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                    <line x1="16" y1="2" x2="16" y2="6"></line>
+                    <line x1="8" y1="2" x2="8" y2="6"></line>
+                    <line x1="3" y1="10" x2="21" y2="10"></line>
+                  </svg>
+                </button>
+                <input type="date" id="input-calendar-date-picker" class="birth-date-native-picker" tabindex="-1" aria-hidden="true" />
+              </div>
             </div>
             <div class="calendar-time-row">
               <label class="field-label" for="input-calendar-time" data-i18n="label_calendar_time">Время срабатывания</label>
@@ -416,7 +417,11 @@
           <div class="notif-toggles">
             <label class="checkbox-row">
               <input type="checkbox" id="input-alarm-push-enabled" />
-              <span data-i18n="settings_notif_alarm_push">Всплывающие уведомления для лунного будильника</span>
+              <span data-i18n="settings_notif_alarm_push">Всплывающие уведомления будильника</span>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" id="input-alarm-loud-enabled" />
+              <span data-i18n="settings_notif_alarm_loud">Режим громкого будильника</span>
             </label>
           </div>
         </div>
@@ -551,6 +556,20 @@
         <span data-i18n="nav_settings">Настройки</span>
       </button>
     </nav>
+  </div>
+
+  <div id="alarm-ring-overlay" class="alarm-ring-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="alarm-ring-kicker">
+    <div class="alarm-ring-card">
+      <div class="alarm-ring-icon" aria-hidden="true">⏰</div>
+      <div id="alarm-ring-kicker" class="alarm-ring-kicker" data-i18n="alarm_ring_title">Будильник</div>
+      <h3 id="alarm-ring-title" class="alarm-ring-title"></h3>
+      <p id="alarm-ring-text" class="alarm-ring-text"></p>
+      <div class="alarm-ring-actions">
+        <button type="button" id="btn-alarm-ring-speak" class="btn-primary-compact alarm-ring-btn" data-i18n="btn_alarm_speak">Озвучить</button>
+        <button type="button" id="btn-alarm-ring-snooze" class="btn-secondary-compact alarm-ring-btn" data-i18n="btn_alarm_snooze">Отложить (10 мин)</button>
+        <button type="button" id="btn-alarm-ring-dismiss" class="btn-ghost-compact alarm-ring-btn" data-i18n="btn_alarm_dismiss">Отключить</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="app.js"></script>

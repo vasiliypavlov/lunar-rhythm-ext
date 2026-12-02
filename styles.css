@@ -568,12 +568,10 @@ body {
 }
 
 .hero-alarm-btn {
-  position: absolute;
-  top: -2px;
-  left: -2px;
-  z-index: 5;
-  width: 26px;
-  height: 26px;
+  position: relative;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.35);
   background: #e65100;
@@ -581,6 +579,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   cursor: pointer;
   box-shadow: 0 0 0 0 rgba(230, 81, 0, 0.65);
   animation: alarm-pulse 1.8s infinite cubic-bezier(0.16, 1, 0.3, 1);
@@ -593,8 +592,8 @@ body {
 }
 
 .hero-alarm-btn .icon-svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
 }
 
 /* 24h Illumination Gradient Bar at bottom of Hero */
@@ -1745,10 +1744,16 @@ body {
 }
 
 .lunar-range-bounds,
+.lunar-range-zodiac,
 .lunar-slider-head .muted-meta {
   font-size: calc(12px * var(--font-scale));
   font-weight: 600;
   color: var(--text-primary);
+}
+
+.lunar-range-bounds,
+.lunar-range-zodiac {
+  text-align: center;
 }
 
 .lunar-time-slider {
@@ -2027,7 +2032,7 @@ body {
 
 .solar-year-date-wrap {
   flex: 0 0 auto;
-  width: 148px;
+  width: 120px;
 }
 
 .reminder-color-row {
@@ -2592,6 +2597,9 @@ body {
 .status-feedback {
   font-size: calc(12px * var(--font-scale));
   color: var(--semantic-positive);
+  text-align: center;
+  white-space: pre-line;
+  margin: 4px 0;
 }
 
 .status-feedback.error {
@@ -2653,3 +2661,95 @@ textarea:focus-visible {
   outline: 2px solid var(--accent-gold);
   outline-offset: 1px;
 }
+
+/* =====================================================
+   Loud Alarm Ring Overlay
+   ===================================================== */
+.alarm-ring-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(8, 10, 18, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.alarm-ring-card {
+  width: 100%;
+  max-width: 340px;
+  background: var(--bg-card);
+  border: 1px solid rgba(234, 179, 46, 0.55);
+  border-radius: 16px;
+  padding: 22px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+
+.alarm-ring-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  background: rgba(234, 179, 46, 0.16);
+  border: 1px solid rgba(234, 179, 46, 0.48);
+  animation: alarmPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes alarmPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+.alarm-ring-kicker {
+  font-size: calc(11.5px * var(--font-scale));
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-gold);
+}
+
+.alarm-ring-title {
+  margin: 0;
+  font-size: calc(15px * var(--font-scale));
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.alarm-ring-text {
+  margin: 0;
+  font-size: calc(13px * var(--font-scale));
+  color: var(--text-secondary);
+  line-height: 1.45;
+  max-height: 130px;
+  overflow-y: auto;
+  word-break: break-word;
+}
+
+.alarm-ring-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.alarm-ring-btn {
+  width: 100%;
+  min-height: 40px;
+  font-size: calc(13px * var(--font-scale));
+  font-weight: 600;
+  border-radius: 10px;
+  cursor: pointer;
+}
+

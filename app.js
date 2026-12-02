@@ -91,6 +91,7 @@ const DEFAULT_PERSISTED_STATE = {
     dayAutoSolar: true,
     eveningAutoSolar: true,
     alarmPushEnabled: true,
+    alarmLoudEnabled: false,
     morning: '08:30',
     day: '13:30',
     evening: '20:30'
@@ -101,7 +102,8 @@ const DEFAULT_PERSISTED_STATE = {
   showPhaseColors: true,
   heroMode: 'moon',
   pendingAutoplay: null,
-  activeAlarm: null
+  activeAlarm: null,
+  ringingAlarm: null
 };
 
 const extBridge = {
@@ -202,6 +204,10 @@ function mergePersistedDefaults(data) {
     typeof rawNotifs.alarmPushEnabled === 'boolean'
       ? rawNotifs.alarmPushEnabled
       : DEFAULT_PERSISTED_STATE.notifications.alarmPushEnabled;
+  const alarmLoudEnabled =
+    typeof rawNotifs.alarmLoudEnabled === 'boolean'
+      ? rawNotifs.alarmLoudEnabled
+      : DEFAULT_PERSISTED_STATE.notifications.alarmLoudEnabled;
   const morningAutoSolar = rawNotifs.morningAutoSolar !== false;
   const dayAutoSolar = rawNotifs.dayAutoSolar !== false;
   const eveningAutoSolar = rawNotifs.eveningAutoSolar !== false;
@@ -261,10 +267,12 @@ function mergePersistedDefaults(data) {
       morningAutoSolar,
       dayAutoSolar,
       eveningAutoSolar,
-      alarmPushEnabled
+      alarmPushEnabled,
+      alarmLoudEnabled
     },
     reminders: Array.isArray(data && data.reminders) ? data.reminders : [],
-    activeAlarm: (data && data.activeAlarm) || null
+    activeAlarm: (data && data.activeAlarm) || null,
+    ringingAlarm: (data && data.ringingAlarm) || null
   };
 }
 
@@ -443,6 +451,44 @@ function getShortMonth3(monthIndex, lang) {
 function formatHMMinutes(totalMinutes) {
   const m = ((Math.round(Number(totalMinutes) || 0) % 1440) + 1440) % 1440;
   return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+}
+
+function pad2(n) {
+  return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, '0');
+}
+
+function formatHMInput(d = new Date()) {
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}`;
+}
+
+function parseHHMMMinutes(hhmmStr, fallbackMinutes = 0) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmmStr || '').trim());
+  if (!m) return fallbackMinutes;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return fallbackMinutes;
+  return hh * 60 + mm;
+}
+
+function resolveTodayCheckpointSlotIndex(now, state) {
+  const dt = now instanceof Date ? now : new Date(now || Date.now());
+  const defaultMap = { morning: '08:30', day: '13:30', evening: '20:30' };
+  const notifs = state?.notifications || {};
+  const getSlotMinutes = (slot, fallbackMins) => {
+    const manual = notifs[slot] || defaultMap[slot];
+    const autoSolar = notifs[`${slot}AutoSolar`] !== false;
+    const effStr = autoSolar ? resolveCheckpointSolarTimeStr(slot, dt, manual) : manual;
+    return parseHHMMMinutes(effStr, fallbackMins);
+  };
+  const morningMin = getSlotMinutes('morning', 480);
+  const dayMin = Math.max(morningMin + 1, getSlotMinutes('day', 780));
+  const eveningMin = Math.max(dayMin + 1, getSlotMinutes('evening', 1140));
+  const nowMin = dt.getHours() * 60 + dt.getMinutes();
+  if (nowMin < morningMin) return -1;
+  if (nowMin < dayMin) return 0;
+  if (nowMin < eveningMin) return 1;
+  return 2;
 }
 
 function formatDDMM(d, lang) {
@@ -802,6 +848,215 @@ function stopActiveSpeech() {
   syncSpeakButtonState(false);
 }
 
+let alarmRingTimer = null;
+let alarmRingAudioCtx = null;
+
+function playAlarmRingBurst() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    if (!alarmRingAudioCtx || alarmRingAudioCtx.state === 'closed') {
+      alarmRingAudioCtx = new AudioCtx();
+    }
+    if (alarmRingAudioCtx.state === 'suspended') {
+      void alarmRingAudioCtx.resume().catch(() => {});
+    }
+    const now = alarmRingAudioCtx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 659.25];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.14;
+      const osc = alarmRingAudioCtx.createOscillator();
+      const gain = alarmRingAudioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.16, start + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
+      osc.connect(gain);
+      gain.connect(alarmRingAudioCtx.destination);
+      osc.start(start);
+      osc.stop(start + 0.14);
+    });
+  } catch {
+    // Ignore autoplay-blocked audio errors before user interaction
+  }
+}
+
+function startWebAlarmRing() {
+  if (alarmRingTimer) return;
+  playAlarmRingBurst();
+  alarmRingTimer = setInterval(playAlarmRingBurst, 1800);
+}
+
+function stopWebAlarmRing() {
+  if (alarmRingTimer) {
+    clearInterval(alarmRingTimer);
+    alarmRingTimer = null;
+  }
+  if (alarmRingAudioCtx && alarmRingAudioCtx.state !== 'closed') {
+    alarmRingAudioCtx.close().catch(() => {});
+    alarmRingAudioCtx = null;
+  }
+}
+
+function isSolarReminderMode(remOrInfo) {
+  if (!remOrInfo) return false;
+  const effMode = remOrInfo.originalMode || remOrInfo.mode;
+  const effBody = remOrInfo.originalLightBody || remOrInfo.lightBody;
+  if (effMode === 'solar_daily' || effMode === 'solar_year') return true;
+  if (effMode === 'light_alt') return effBody !== 'moon';
+  return false;
+}
+
+function getReminderSpeechPrefix(remOrInfo, dict = getActiveDictionary()) {
+  const labels = getUILabels(dict);
+  if (isSolarReminderMode(remOrInfo)) {
+    return labels.reminder_prefix_solar_tts || labels.reminder_prefix_tts || '';
+  }
+  return labels.reminder_prefix_tts || '';
+}
+
+function getReminderSpeakArgs(rawText, remOrInfo, dict = getActiveDictionary()) {
+  const prefix = getReminderSpeechPrefix(remOrInfo, dict);
+  const clean = String(rawText || '').trim();
+  if (!clean || clean === prefix) {
+    return { text: '', prefix };
+  }
+  return { text: clean, prefix };
+}
+
+function getRuPluralWord(numVal, one, few, many) {
+  const s = String(numVal).replace(',', '.');
+  if (s.includes('.')) return few;
+  const absN = Math.abs(Math.trunc(Number(s)));
+  if (!Number.isFinite(absN)) return many;
+  const mod100 = absN % 100;
+  if (mod100 >= 11 && mod100 <= 14) return many;
+  const mod10 = absN % 10;
+  if (mod10 === 1) return one;
+  if (mod10 >= 2 && mod10 <= 4) return few;
+  return many;
+}
+
+function sanitizeTextForSpeech(rawText, lang = 'ru-RU') {
+  let out = String(rawText || '');
+  if (!out.trim()) return '';
+
+  const baseLang = String(lang || 'ru').toLowerCase().split(/[-_]/)[0];
+  const langMap = {
+    ru: {
+      waning: 'убывающая',
+      waxing: 'растущая',
+      newMoon: 'новолуние',
+      fullMoon: 'полнолуние',
+      firstQuarter: 'первая четверть',
+      lastQuarter: 'последняя четверть',
+      minus: 'минус',
+      day: ['день', 'дня', 'дней'],
+      hour: ['час', 'часа', 'часов'],
+      minute: ['минута', 'минуты', 'минут'],
+      second: ['секунда', 'секунды', 'секунд'],
+      degree: ['градус', 'градуса', 'градусов']
+    },
+    en: {
+      waning: 'waning',
+      waxing: 'waxing',
+      newMoon: 'new moon',
+      fullMoon: 'full moon',
+      firstQuarter: 'first quarter',
+      lastQuarter: 'last quarter',
+      minus: 'minus',
+      day: ['day', 'days'],
+      hour: ['hour', 'hours'],
+      minute: ['minute', 'minutes'],
+      second: ['second', 'seconds'],
+      degree: ['degree', 'degrees']
+    },
+    es: {
+      waning: 'menguante',
+      waxing: 'creciente',
+      newMoon: 'luna nueva',
+      fullMoon: 'luna llena',
+      firstQuarter: 'cuarto creciente',
+      lastQuarter: 'cuarto menguante',
+      minus: 'menos',
+      day: ['día', 'días'],
+      hour: ['hora', 'horas'],
+      minute: ['minuto', 'minutos'],
+      second: ['segundo', 'segundos'],
+      degree: ['grado', 'grados']
+    },
+    de: {
+      waning: 'abnehmend',
+      waxing: 'zunehmend',
+      newMoon: 'Neumond',
+      fullMoon: 'Vollmond',
+      firstQuarter: 'erstes Viertel',
+      lastQuarter: 'letztes Viertel',
+      minus: 'minus',
+      day: ['Tag', 'Tage'],
+      hour: ['Stunde', 'Stunden'],
+      minute: ['Minute', 'Minuten'],
+      second: ['Sekunde', 'Sekunden'],
+      degree: ['Grad', 'Grad']
+    },
+    fr: {
+      waning: 'décroissante',
+      waxing: 'croissante',
+      newMoon: 'nouvelle lune',
+      fullMoon: 'pleine lune',
+      firstQuarter: 'premier quartier',
+      lastQuarter: 'dernier quartier',
+      minus: 'moins',
+      day: ['jour', 'jours'],
+      hour: ['heure', 'heures'],
+      minute: ['minute', 'minutes'],
+      second: ['seconde', 'secondes'],
+      degree: ['degré', 'degrés']
+    }
+  };
+  const t = langMap[baseLang] || langMap.en;
+  const pickUnit = (numVal, forms) => {
+    if (baseLang === 'ru') return getRuPluralWord(numVal, forms[0], forms[1], forms[2]);
+    const n = Math.abs(Number(String(numVal).replace(',', '.')));
+    return n === 1 ? forms[0] : forms[1];
+  };
+
+  out = out.replace(/[☾☀☉📅🔔✕✓◐◑◔◕⏰🔊]/g, ' ');
+  out = out.replace(/[○◯]\s*(новолуние|new moon|luna nueva|neumond|nouvelle lune)(?=\s|$|[.,;:!?()])/gi, '$1');
+  out = out.replace(/[●⚫]\s*(полнолуние|full moon|luna llena|vollmond|pleine lune)(?=\s|$|[.,;:!?()])/gi, '$1');
+  out = out.replace(/[○◯]/g, ` ${t.newMoon} `);
+  out = out.replace(/[●⚫]/g, ', ');
+  out = out.replace(/▼/g, ` ${t.waning} `);
+  out = out.replace(/▲/g, ` ${t.waxing} `);
+  out = out.replace(/¼/g, ` ${t.firstQuarter} `);
+  out = out.replace(/¾/g, ` ${t.lastQuarter} `);
+  out = out.replace(/\s*[·•→↔]+\s*/g, ', ');
+  out = out.replace(/\u2212\s*(?=\d)/g, `${t.minus} `);
+  out = out.replace(/(^|[\s(])-\s*(?=\d+(?:[.,]\d+)?\s*°)/g, `$1${t.minus} `);
+  out = out.replace(/(\d+(?:[.,]\d+)?)\s*°/g, (_, numStr) => `${numStr} ${pickUnit(numStr, t.degree)}`);
+
+  if (baseLang === 'ru') {
+    out = out.replace(/(\d+\s*-(?:й|я|е|го|му|м))\s*дн\.?(?=\s|$|[.,;:!?()])/gi, '$1 день');
+    out = out.replace(/(\d+(?:[.,]\d+)?)\s*дн\.?(?=\s|$|[.,;:!?()])/gi, (_, numStr) => `${numStr} ${pickUnit(numStr, t.day)}`);
+    out = out.replace(/(^|\s)дн\.(?=\s|$|[.,;:!?()])/gi, `$1${t.day[2]}`);
+    out = out.replace(/(\d+(?:[.,]\d+)?)\s*ч\.?(?=\s|$|[.,;:!?()])/gi, (_, numStr) => `${numStr} ${pickUnit(numStr, t.hour)}`);
+    out = out.replace(/(\d+(?:[.,]\d+)?)\s*мин\.?(?=\s|$|[.,;:!?()])/gi, (_, numStr) => `${numStr} ${pickUnit(numStr, t.minute)}`);
+    out = out.replace(/(^|\s)мин\.(?=\s|$|[.,;:!?()])/gi, `$1${t.minute[2]}`);
+    out = out.replace(/(\d+(?:[.,]\d+)?)\s*сек\.?(?=\s|$|[.,;:!?()])/gi, (_, numStr) => `${numStr} ${pickUnit(numStr, t.second)}`);
+  } else {
+    out = out.replace(/(\d+(?:[.,]\d+)?)\s*(?:min|Min)\.(?=\s|$|[.,;:!?()])/g, (_, numStr) => `${numStr} ${pickUnit(numStr, t.minute)}`);
+    out = out.replace(/(\d+(?:[.,]\d+)?)\s*(?:sec|Sek)\.(?=\s|$|[.,;:!?()])/g, (_, numStr) => `${numStr} ${pickUnit(numStr, t.second)}`);
+  }
+
+  return out
+    .replace(/\s+,/g, ',')
+    .replace(/,\s*,+/g, ', ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^[\s,;:\-·•]+/, '')
+    .trim();
+}
+
 async function speakText(text, customPrefix = '') {
   if (!('speechSynthesis' in window)) return;
 
@@ -815,12 +1070,17 @@ async function speakText(text, customPrefix = '') {
   syncSpeakButtonState(true);
 
   if (lang.toLowerCase().startsWith('ru')) {
-    fullText = fullText.replace(/\b([1-9]|[12]\d|30)\s+лунные\s+сутки\b/gi, (_, numStr) => {
+    fullText = fullText.replace(/(^|[^\d])([1-9]|[12]\d|30)\s+лунные\s+сутки(?=\s|$|[.,;:!?()])/gi, (_, lead, numStr) => {
       const n = Number(numStr);
       return RU_ORDINAL_PLURAL_1_TO_30[n]
-        ? `${RU_ORDINAL_PLURAL_1_TO_30[n]} лунные сутки`
-        : `${numStr} лунные сутки`;
+        ? `${lead}${RU_ORDINAL_PLURAL_1_TO_30[n]} лунные сутки`
+        : `${lead}${numStr} лунные сутки`;
     });
+  }
+  fullText = sanitizeTextForSpeech(fullText, lang);
+  if (!fullText) {
+    syncSpeakButtonState(false);
+    return;
   }
 
   await playNavigationChime();
@@ -2426,6 +2686,28 @@ function getUILabels(dict = getActiveDictionary()) {
   };
 }
 
+function renderAlarmRingOverlay(dict = getActiveDictionary()) {
+  const overlay = document.getElementById('alarm-ring-overlay');
+  if (!overlay) return;
+  const labels = getUILabels(dict);
+  const alarm = appState?.ringingAlarm || null;
+  if (!alarm) {
+    overlay.classList.add('hidden');
+    stopWebAlarmRing();
+    return;
+  }
+  const titleEl = document.getElementById('alarm-ring-title');
+  const textEl = document.getElementById('alarm-ring-text');
+  if (titleEl) {
+    titleEl.textContent = alarm.title || alarm.labelTag || labels.alarm_ring_title || 'Будильник';
+  }
+  if (textEl) {
+    textEl.textContent = alarm.text || labels.alarm_ring_empty || '';
+  }
+  overlay.classList.remove('hidden');
+  startWebAlarmRing();
+}
+
 function renderUI() {
   const dict = getActiveDictionary();
   updateStaticUILabels(dict);
@@ -2433,6 +2715,7 @@ function renderUI() {
   renderTimelineStrip(dict);
   renderRemindersList(dict);
   renderSettingsPanel(dict);
+  renderAlarmRingOverlay(dict);
   notifyPreviewHost();
 }
 
@@ -2458,9 +2741,7 @@ function formatLunarSliderReadout(dateObj, dict = getActiveDictionary()) {
   const dt = dateObj instanceof Date ? dateObj : new Date(dateObj);
   const lang = dict.meta?.lang || 'ru-RU';
   const weekday = getShortWeekday(dt, lang);
-  const info = getMoonPhaseInfo(dt);
-  const signName = getLocalizedZodiacSign(dict, info.zodiacSign);
-  return `${formatHM(dt)} · ${formatDDMMYYYY(dt)} · ${weekday} · ${signName}`;
+  return `${formatHM(dt)} · ${formatDDMMYYYY(dt)} · ${weekday}`;
 }
 
 function updateDateContextButton(primaryDict = getActiveDictionary()) {
@@ -2509,12 +2790,13 @@ function populateLunarDaySelectOptions(dict = getActiveDictionary()) {
     const d = found.day || i + 1;
     const desc = getLunarDayPhaseDescriptor(d, now, found.lunation);
     const weekday = getShortWeekday(found.startDate, lang);
-    const startSign = getShortZodiacSign(dict, getMoonPhaseInfo(found.startDate).zodiacSign);
-    const endSign = getShortZodiacSign(dict, getMoonPhaseInfo(found.endDate).zodiacSign);
-    const signPart = startSign === endSign ? startSign : `${startSign}→${endSign}`;
+    const phasePart = desc.quarterMarker
+      ? desc.phaseGlyph
+      : `${desc.phaseGlyph} ${pad2(desc.phaseDayNum)}`;
+    const datePart = `${pad2(found.startDate.getDate())} ${getShortMonth3(found.startDate.getMonth(), lang)}`;
     const opt = document.createElement('option');
     opt.value = String(d);
-    opt.textContent = `${desc.shortBadge} · ${formatDDMM(found.startDate)} · ${weekday} · ${signPart}`;
+    opt.textContent = `${pad2(d)} · ${phasePart} · ${datePart} · ${weekday}`;
     lunarSelect.appendChild(opt);
   }
   lunarSelect.value = prevVal;
@@ -4028,9 +4310,7 @@ function renderHeroAndToday(primaryDict) {
     tips
   });
 
-  const activeSlot = personal ? personal.timeSlot : getTimeSlot(now);
-  const slotOrder = ['morning', 'day', 'evening'];
-  const activeSlotIdx = slotOrder.indexOf(activeSlot);
+  const activeSlotIdx = resolveTodayCheckpointSlotIndex(now, appState);
 
   slotCards.forEach((item, idx) => {
     const slotCard = document.createElement('article');
@@ -4293,7 +4573,8 @@ function openDayNotePanel(dateObj, summary, personal) {
     speakBtn.className = 'icon-btn-tiny';
     speakBtn.textContent = labels.btn_speak;
     speakBtn.addEventListener('click', () => {
-      speakText(displayText, labels.reminder_prefix_tts);
+      const args = getReminderSpeakArgs(displayText, rem, dict);
+      speakText(args.text, args.prefix);
     });
     row.append(textSpan, speakBtn);
     existingWrap.appendChild(row);
@@ -4954,7 +5235,8 @@ function renderReminderCard(rem, labels, container, dict = getActiveDictionary()
 
   speakBtn.addEventListener('click', () => {
     const spoken = cleanText || headerParts.secondaryLine || headerParts.primaryLine;
-    speakText(spoken, labels.reminder_prefix_tts);
+    const args = getReminderSpeakArgs(spoken, rem, dict);
+    speakText(args.text, args.prefix);
   });
 
   editBtn.addEventListener('click', () => {
@@ -5524,6 +5806,10 @@ function renderSettingsPanel(dict) {
   document.getElementById('input-alarm-push-enabled').checked = Boolean(
     appState.notifications.alarmPushEnabled
   );
+  const alarmLoudEl = document.getElementById('input-alarm-loud-enabled');
+  if (alarmLoudEl) {
+    alarmLoudEl.checked = Boolean(appState.notifications.alarmLoudEnabled);
+  }
   ['morning', 'day', 'evening'].forEach(slot => {
     const autoEl = document.getElementById(`input-${slot}-auto-solar`);
     if (autoEl) {
@@ -5637,7 +5923,14 @@ function updateLunarTimeSlider(dayNum = null, preferredMinutes = null) {
   boundsEl.textContent = isSameCalendarDay(found.startDate, found.endDate)
     ? `${formatDDMM(found.startDate)} · ${formatHM(found.startDate)}–${formatHM(found.endDate)}`
     : `${formatDDMM(found.startDate)} · ${formatHM(found.startDate)} — ${formatDDMM(found.endDate)} · ${formatHM(found.endDate)}`;
-  readoutEl.textContent = formatLunarSliderReadout(targetDate, getActiveDictionary());
+  const dict = getActiveDictionary();
+  const zodiacEl = document.getElementById('lunar-range-zodiac');
+  if (zodiacEl) {
+    const startSign = getLocalizedZodiacSign(dict, getMoonPhaseInfo(found.startDate).zodiacSign);
+    const endSign = getLocalizedZodiacSign(dict, getMoonPhaseInfo(found.endDate).zodiacSign);
+    zodiacEl.textContent = startSign === endSign ? startSign : `${startSign} → ${endSign}`;
+  }
+  readoutEl.textContent = formatLunarSliderReadout(targetDate, dict);
 }
 
 function handleLunarSliderInput() {
@@ -6418,12 +6711,84 @@ function bindEvents() {
   document.getElementById('btn-active-alarm').addEventListener('click', async () => {
     if (!appState.activeAlarm) return;
     const dict = getActiveDictionary();
-    const alarmText = appState.activeAlarm.text || '';
+    const alarmInfo = appState.activeAlarm;
+    stopWebAlarmRing();
     appState.activeAlarm = null;
-    await extBridge.saveState({ activeAlarm: null });
+    appState.ringingAlarm = null;
+    await extBridge.saveState({ activeAlarm: null, ringingAlarm: null });
     renderUI();
-    await speakText(alarmText, dict.ui_labels.reminder_prefix_tts);
+    const args = getReminderSpeakArgs(alarmInfo.text || '', alarmInfo, dict);
+    await speakText(args.text, args.prefix);
   });
+
+  // Loud Alarm Ring Overlay buttons: Speak / Snooze / Dismiss
+  const ringSpeakBtn = document.getElementById('btn-alarm-ring-speak');
+  if (ringSpeakBtn) {
+    ringSpeakBtn.addEventListener('click', async () => {
+      const alarmInfo = appState.ringingAlarm || appState.activeAlarm;
+      stopWebAlarmRing();
+      appState.ringingAlarm = null;
+      appState.activeAlarm = null;
+      await extBridge.saveState({ ringingAlarm: null, activeAlarm: null });
+      renderUI();
+      if (alarmInfo) {
+        const args = getReminderSpeakArgs(alarmInfo.text || '', alarmInfo, getActiveDictionary());
+        await speakText(args.text, args.prefix);
+      }
+    });
+  }
+  const ringSnoozeBtn = document.getElementById('btn-alarm-ring-snooze');
+  if (ringSnoozeBtn) {
+    ringSnoozeBtn.addEventListener('click', async () => {
+      const alarmInfo = appState.ringingAlarm || appState.activeAlarm;
+      stopWebAlarmRing();
+      const snoozeAt = new Date(Date.now() + 10 * 60 * 1000);
+      const cleanReminders = (appState.reminders || []).filter(r => !r.isSnooze);
+      if (alarmInfo) {
+        const summary = getCalendarDayLunarSummary(snoozeAt, snoozeAt);
+        const snoozeRem = {
+          id: `snooze_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          mode: 'date',
+          originalMode: alarmInfo.mode || 'lunar',
+          originalLightBody: alarmInfo.lightBody || null,
+          isSnooze: true,
+          lunarDay: alarmInfo.lunarDay || summary.activeLunarDay,
+          dateISO: toISODate(snoozeAt),
+          timeMinutes: snoozeAt.getHours() * 60 + snoozeAt.getMinutes(),
+          color: 'gold',
+          text: alarmInfo.text || '',
+          repeatMonthly: false,
+          enabled: true,
+          nextTriggerAt: snoozeAt.getTime()
+        };
+        appState.reminders = [snoozeRem, ...cleanReminders];
+      }
+      appState.ringingAlarm = null;
+      appState.activeAlarm = null;
+      await extBridge.saveState({
+        reminders: appState.reminders,
+        ringingAlarm: null,
+        activeAlarm: null
+      });
+      renderUI();
+      if (new URLSearchParams(window.location.search).get('ring') === '1') {
+        window.close();
+      }
+    });
+  }
+  const ringDismissBtn = document.getElementById('btn-alarm-ring-dismiss');
+  if (ringDismissBtn) {
+    ringDismissBtn.addEventListener('click', async () => {
+      stopWebAlarmRing();
+      appState.ringingAlarm = null;
+      appState.activeAlarm = null;
+      await extBridge.saveState({ ringingAlarm: null, activeAlarm: null });
+      renderUI();
+      if (new URLSearchParams(window.location.search).get('ring') === '1') {
+        window.close();
+      }
+    });
+  }
 
   // Hero Celestial Toggle (tap Moon/Sun to persist moon <-> solar mode)
   const heroToggleBtn = document.getElementById('hero-celestial-toggle');
@@ -6589,11 +6954,20 @@ function bindEvents() {
   // Reminders Tab: Form toggle, Import/Export (.ics) & Mode switch
   const formEl = document.getElementById('reminder-form');
   const remindersStatusEl = document.getElementById('reminders-status-msg');
+  let remindersStatusTimer = null;
   const showRemindersStatus = (text, isError = false) => {
     if (!remindersStatusEl) return;
+    if (remindersStatusTimer) {
+      clearTimeout(remindersStatusTimer);
+      remindersStatusTimer = null;
+    }
     remindersStatusEl.textContent = text;
     remindersStatusEl.classList.remove('hidden');
     remindersStatusEl.classList.toggle('error', Boolean(isError));
+    remindersStatusTimer = setTimeout(() => {
+      remindersStatusEl.classList.add('hidden');
+      remindersStatusTimer = null;
+    }, 3500);
   };
 
   const resetReminderFormToNew = () => {
@@ -6610,7 +6984,7 @@ function bindEvents() {
       btn.classList.toggle('active', (btn.dataset.color || 'none') === 'none');
     });
     const calTimeEl = document.getElementById('input-calendar-time');
-    if (calTimeEl) calTimeEl.value = '09:00';
+    if (calTimeEl) calTimeEl.value = formatHMInput(new Date());
     document.getElementById('input-repeat-monthly').checked = false;
     const solarDailySlider = document.getElementById('input-solar-daily-slider');
     if (solarDailySlider) solarDailySlider.value = '4';
@@ -6679,14 +7053,15 @@ function bindEvents() {
       const icsContent = buildRemindersIcs(appState.reminders, dict);
       const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
+      const filename = `lunar-rhythm-reminders-${toISODate(new Date())}.ics`;
       const a = document.createElement('a');
       a.href = url;
-      a.download = `lunar-rhythm-reminders-${toISODate(new Date())}.ics`;
+      a.download = filename;
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-      showRemindersStatus(`${labels.msg_reminders_exported}: ${appState.reminders.length}`, false);
+      showRemindersStatus(`${labels.msg_reminders_exported}:\n${filename} (${appState.reminders.length})`, false);
     });
   }
 
@@ -6886,6 +7261,7 @@ function bindEvents() {
   calInput.value = formatIsoToDisplayDate(todayIso);
   if (calPicker) calPicker.value = todayIso;
   if (calTimeInput) {
+    calTimeInput.value = formatHMInput(new Date());
     calTimeInput.addEventListener('change', updateCalendarDateCalcPreview);
   }
 
@@ -7089,6 +7465,10 @@ function bindEvents() {
     await extBridge.saveState({ reminders: appState.reminders });
     document.getElementById('input-reminder-text').value = '';
     formEl.classList.add('hidden');
+    if (remindersStatusTimer) {
+      clearTimeout(remindersStatusTimer);
+      remindersStatusTimer = null;
+    }
     if (remindersStatusEl) remindersStatusEl.classList.add('hidden');
     renderUI();
   });
@@ -7275,6 +7655,7 @@ function bindEvents() {
       dayAutoSolar,
       eveningAutoSolar,
       alarmPushEnabled: document.getElementById('input-alarm-push-enabled').checked,
+      alarmLoudEnabled: Boolean(document.getElementById('input-alarm-loud-enabled')?.checked),
       morning: morningAutoSolar
         ? (prev.morning || '08:30')
         : (document.getElementById('input-time-morning').value || prev.morning || '08:30'),
@@ -7295,6 +7676,7 @@ function bindEvents() {
   document.getElementById('input-day-auto-solar')?.addEventListener('change', saveNotifs);
   document.getElementById('input-evening-auto-solar')?.addEventListener('change', saveNotifs);
   document.getElementById('input-alarm-push-enabled').addEventListener('change', saveNotifs);
+  document.getElementById('input-alarm-loud-enabled')?.addEventListener('change', saveNotifs);
   document.getElementById('input-time-morning').addEventListener('change', saveNotifs);
   document.getElementById('input-time-day').addEventListener('change', saveNotifs);
   document.getElementById('input-time-evening').addEventListener('change', saveNotifs);
@@ -7621,13 +8003,16 @@ async function handlePendingAutoplay() {
   }
 
   const dict = getActiveDictionary();
-  if (pending && pending.type === 'reminder' && pending.text) {
-    if (appState.activeAlarm) {
+  if (pending && pending.type === 'reminder' && (pending.text || pending.mode)) {
+    if (appState.activeAlarm || appState.ringingAlarm) {
+      stopWebAlarmRing();
       appState.activeAlarm = null;
-      await extBridge.saveState({ activeAlarm: null });
+      appState.ringingAlarm = null;
+      await extBridge.saveState({ activeAlarm: null, ringingAlarm: null });
       renderUI();
     }
-    await speakText(pending.text, dict.ui_labels.reminder_prefix_tts);
+    const args = getReminderSpeakArgs(pending.text || '', pending, dict);
+    await speakText(args.text, args.prefix);
   } else {
     await speakText(buildBriefingSpeechText());
   }
@@ -7651,6 +8036,7 @@ async function init() {
       if (area !== 'local') return;
       if (
         changes.activeAlarm ||
+        changes.ringingAlarm ||
         changes.reminders ||
         changes.birthDate ||
         changes.birthTime ||
