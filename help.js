@@ -344,7 +344,7 @@ function updateUI(E, isSlider) {
   const phaseTitle = phaseNames[def.key] || def.key;
   const shortPhaseTitle = h[`phase_short_${def.key}`] || phaseTitle;
 
-  document.getElementById('phName').textContent = `~${approxAge.toFixed(1)} ${unit} · ${shortPhaseTitle}`;
+  document.getElementById('phName').textContent = `${approxAge.toFixed(1)} ${unit} · ${shortPhaseTitle}`;
   document.getElementById('phIllum').textContent = def.illum;
   document.getElementById('phSky').textContent = h[`phase_sky_${def.key}`] || '';
 

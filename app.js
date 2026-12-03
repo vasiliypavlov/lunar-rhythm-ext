@@ -4529,11 +4529,21 @@ function renderCalendarMonthGrid(dict, labels, lang, effBirthDate) {
   if (!monthLabelEl || !weekdaysEl || !gridEl) return;
 
   const firstOfMonth = new Date(calendarGridYear, calendarGridMonth, 1, 12, 0, 0, 0);
-  const rawMonthLabel = firstOfMonth.toLocaleDateString(lang || 'ru-RU', {
-    month: 'long',
-    year: 'numeric'
-  });
-  monthLabelEl.textContent = rawMonthLabel.replace(/\s+г\.?$/i, '').trim();
+  const isLargeFont = appState.fontSize === 'large' || appState.fontSize === 'xlarge';
+  if (isLargeFont) {
+    const shortMonth = firstOfMonth
+      .toLocaleDateString(lang || 'ru-RU', { month: 'short' })
+      .replace(/\./g, '')
+      .trim()
+      .slice(0, 3);
+    monthLabelEl.textContent = `${shortMonth} ${firstOfMonth.getFullYear()}`;
+  } else {
+    const rawMonthLabel = firstOfMonth.toLocaleDateString(lang || 'ru-RU', {
+      month: 'long',
+      year: 'numeric'
+    });
+    monthLabelEl.textContent = rawMonthLabel.replace(/\s+г\.?$/i, '').trim();
+  }
 
   weekdaysEl.innerHTML = '';
   for (let i = 0; i < 7; i++) {
@@ -4915,7 +4925,7 @@ function renderSolarYearUI() {
     const isNear = Math.abs((((lonDeg - pt.deg + 540) % 360) - 180)) <= 6;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `solar-wheel-tick${pct <= 5 ? ' edge-left' : (pct >= 87 ? ' edge-right' : '')}${isNear ? ' active' : ''}`;
+    btn.className = `solar-wheel-tick${pct <= 5 ? ' edge-left' : (pct >= 93 ? ' edge-right' : '')}${isNear ? ' active' : ''}`;
     btn.style.left = `${pct}%`;
     const ptLabel = labels[`solar_wheel_${pt.key}`] || pt.key;
     btn.title = `${ptLabel} (${pt.deg}°)`;
@@ -4995,9 +5005,18 @@ function renderSolarYearUI() {
     '{day}',
     String(sectorMetrics.equinoxDay)
   );
-  const dayUnit = baseLang === 'ru' ? 'ч' : (labels.solar_day_unit || 'h');
+  const dayUnit = baseLang === 'ru'
+    ? 'часа'
+    : baseLang === 'en'
+    ? 'hours'
+    : (labels.solar_day_unit || 'h');
   const dayLenPart = `${solarTrend.dirGlyph} ${solarTrend.dayHours.toFixed(1)} ${dayUnit}`;
   const sectorTpl = labels.solar_sector_day_tpl || 'день {day} из {total}';
+  const dateReadoutText = `${formatDDMMYYYY(exactMoment, lang)} · ${weekday} · ${formatHM(exactMoment)}`;
+  const dateReadoutEl = document.getElementById('solar-year-date-readout');
+  if (dateReadoutEl) {
+    dateReadoutEl.textContent = dateReadoutText;
+  }
 
   previewEl.innerHTML = '';
   const head = document.createElement('div');
@@ -5005,10 +5024,13 @@ function renderSolarYearUI() {
   const headLeft = document.createElement('span');
   headLeft.className = 'tabular-nums';
   headLeft.textContent = `${eqDayStr} · ${dayLenPart}`;
-  const headRight = document.createElement('span');
-  headRight.className = 'solar-preview-interval tabular-nums';
-  headRight.textContent = `${formatDDMMYYYY(exactMoment, lang)} · ${weekday} · ${formatHM(exactMoment)}`;
-  head.append(headLeft, headRight);
+  head.append(headLeft);
+  if (!dateReadoutEl) {
+    const headRight = document.createElement('span');
+    headRight.className = 'solar-preview-interval tabular-nums';
+    headRight.textContent = dateReadoutText;
+    head.append(headRight);
+  }
   previewEl.appendChild(head);
 
   const seasonBlock = document.createElement('div');
@@ -6820,25 +6842,140 @@ function bindEvents() {
 
   const gridPrevBtn = document.getElementById('btn-grid-prev');
   const gridNextBtn = document.getElementById('btn-grid-next');
+  const shiftCalendarGridMonth = (delta) => {
+    calendarGridMonth += delta;
+    while (calendarGridMonth < 0) {
+      calendarGridMonth += 12;
+      calendarGridYear -= 1;
+    }
+    while (calendarGridMonth > 11) {
+      calendarGridMonth -= 12;
+      calendarGridYear += 1;
+    }
+    renderTimelineStrip(getActiveDictionary());
+    const gridEl = document.getElementById('calendar-grid');
+    if (gridEl) {
+      gridEl.classList.remove('is-swipe-next', 'is-swipe-prev');
+      void gridEl.offsetWidth;
+      gridEl.classList.add(delta >= 0 ? 'is-swipe-next' : 'is-swipe-prev');
+    }
+  };
   if (gridPrevBtn) {
     gridPrevBtn.addEventListener('click', () => {
-      calendarGridMonth -= 1;
-      if (calendarGridMonth < 0) {
-        calendarGridMonth = 11;
-        calendarGridYear -= 1;
-      }
-      renderTimelineStrip(getActiveDictionary());
+      shiftCalendarGridMonth(-1);
     });
   }
   if (gridNextBtn) {
     gridNextBtn.addEventListener('click', () => {
-      calendarGridMonth += 1;
-      if (calendarGridMonth > 11) {
-        calendarGridMonth = 0;
-        calendarGridYear += 1;
-      }
-      renderTimelineStrip(getActiveDictionary());
+      shiftCalendarGridMonth(1);
     });
+  }
+
+  const gridWrapEl = document.getElementById('calendar-grid-wrap');
+  if (gridWrapEl) {
+    let swipeStartX = 0;
+    let swipeStartY = 0;
+    let swipeActive = false;
+    let swipeHorizontal = false;
+    let suppressGridClickUntil = 0;
+
+    gridWrapEl.addEventListener(
+      'click',
+      (e) => {
+        if (Date.now() < suppressGridClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      true
+    );
+
+    gridWrapEl.addEventListener(
+      'touchstart',
+      (e) => {
+        if (appState.timelineView !== 'grid' || e.touches.length !== 1) {
+          swipeActive = false;
+          return;
+        }
+        const touch = e.touches[0];
+        swipeStartX = touch.clientX;
+        swipeStartY = touch.clientY;
+        swipeActive = true;
+        swipeHorizontal = false;
+      },
+      { passive: true }
+    );
+
+    gridWrapEl.addEventListener(
+      'touchmove',
+      (e) => {
+        if (!swipeActive || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - swipeStartX;
+        const dy = touch.clientY - swipeStartY;
+        if (!swipeHorizontal) {
+          if (Math.abs(dy) > 16 && Math.abs(dy) >= Math.abs(dx)) {
+            swipeActive = false;
+            return;
+          }
+          if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+            swipeHorizontal = true;
+          }
+        }
+        if (swipeHorizontal) {
+          const gridEl = document.getElementById('calendar-grid');
+          if (gridEl) {
+            const dragPx = Math.max(-36, Math.min(36, dx * 0.28));
+            gridEl.style.transition = 'none';
+            gridEl.style.transform = `translateX(${dragPx}px)`;
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    const resetSwipeDrag = () => {
+      const gridEl = document.getElementById('calendar-grid');
+      if (gridEl) {
+        gridEl.style.transition = '';
+        gridEl.style.transform = '';
+      }
+    };
+
+    gridWrapEl.addEventListener(
+      'touchend',
+      (e) => {
+        if (!swipeActive) {
+          resetSwipeDrag();
+          return;
+        }
+        const touch = e.changedTouches && e.changedTouches[0];
+        const dx = touch ? touch.clientX - swipeStartX : 0;
+        const dy = touch ? touch.clientY - swipeStartY : 0;
+        const wasHorizontal = swipeHorizontal;
+        swipeActive = false;
+        swipeHorizontal = false;
+        resetSwipeDrag();
+
+        if (Math.abs(dx) >= 45 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+          suppressGridClickUntil = Date.now() + 280;
+          shiftCalendarGridMonth(dx < 0 ? 1 : -1);
+        } else if (wasHorizontal && Math.abs(dx) > 14) {
+          suppressGridClickUntil = Date.now() + 220;
+        }
+      },
+      { passive: true }
+    );
+
+    gridWrapEl.addEventListener(
+      'touchcancel',
+      () => {
+        swipeActive = false;
+        swipeHorizontal = false;
+        resetSwipeDrag();
+      },
+      { passive: true }
+    );
   }
 
   // Return to Today via context date button or grid month label
