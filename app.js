@@ -2913,6 +2913,7 @@ function updateStaticUILabels(dict) {
   });
 
   syncSaveReminderButtonLabel(dict);
+  syncLunarTimeSliderLabel(Number(document.getElementById('input-lunar-day')?.value) || 1, dict);
 
   document.getElementById('hero-age-unit').textContent = labels.moon_age_unit;
   const celestialToggle = document.getElementById('hero-celestial-toggle');
@@ -4697,7 +4698,9 @@ function setReminderFormMode(mode) {
   if (datePanel) datePanel.classList.toggle('hidden', reminderFormMode !== 'date');
   if (lightPanel) lightPanel.classList.toggle('hidden', reminderFormMode !== 'light_alt');
   if (reminderFormMode === 'lunar') {
-    ensureLunarDayOptionsPopulated(getActiveDictionary());
+    const curDict = getActiveDictionary();
+    ensureLunarDayOptionsPopulated(curDict);
+    syncLunarTimeSliderLabel(Number(document.getElementById('input-lunar-day')?.value) || 1, curDict);
   } else if (reminderFormMode === 'solar') {
     renderSolarDailyUI();
     renderSolarYearUI();
@@ -4722,20 +4725,31 @@ function renderSolarDailyUI() {
   const sliderEl = document.getElementById('input-solar-daily-slider');
   const degEl = document.getElementById('solar-daily-range-deg');
   const ticksEl = document.getElementById('solar-daily-ticks');
+  const dateReadoutEl = document.getElementById('solar-daily-date-readout');
   const previewEl = document.getElementById('solar-daily-preview');
   if (!sliderEl || !ticksEl || !previewEl) return;
 
   const dict = getActiveDictionary();
   const labels = getUILabels(dict);
+  const lang = dict.meta?.lang || 'ru-RU';
   const idx = Math.max(0, Math.min(SOLAR_DAILY_PHASE_DEFS.length - 1, Number(sliderEl.value) || 0));
   const def = SOLAR_DAILY_PHASE_DEFS[idx] || SOLAR_DAILY_PHASE_DEFS[4];
   const now = new Date();
   const todaySlots = getAllSolarDailySlots(now);
   const activeSlot = todaySlots[idx] || getSolarDailyPhaseSlot(def.key, now);
+  const nextSlot = findNextTriggerForSolarDaily(def.key, now);
 
   const rawDeg = activeSlot?.rangeDeg || def.rangeDeg || '';
   const degText = rawDeg.replace(/^max\b/i, labels.solar_noon_alt_prefix || 'max');
-  if (degEl) degEl.textContent = degText;
+  if (degEl) {
+    if (activeSlot && activeSlot.available) {
+      degEl.textContent = activeSlot.isPoint
+        ? formatHM(activeSlot.startDate)
+        : `${formatHM(activeSlot.startDate)}–${formatHM(activeSlot.endDate)}`;
+    } else {
+      degEl.textContent = '—';
+    }
+  }
 
   ticksEl.innerHTML = '';
   SOLAR_DAILY_PHASE_DEFS.forEach((item, i) => {
@@ -4761,6 +4775,19 @@ function renderSolarDailyUI() {
     ticksEl.appendChild(btn);
   });
 
+  if (dateReadoutEl) {
+    if (nextSlot && nextSlot.available && nextSlot.triggerDate) {
+      const signalDate = formatDDMM(nextSlot.triggerDate, lang);
+      const signalWeekday = getShortWeekday(nextSlot.triggerDate, lang);
+      const signalTime = formatHM(nextSlot.triggerDate);
+      dateReadoutEl.textContent = `${signalDate} · ${signalWeekday} · ${signalTime}`;
+      dateReadoutEl.classList.remove('hidden');
+    } else {
+      dateReadoutEl.textContent = '';
+      dateReadoutEl.classList.add('hidden');
+    }
+  }
+
   const title = stripLeadingOrderNumber(labels[`solar_slot_${def.key}_title`] || def.key);
   const desc = labels[`solar_slot_${def.key}_desc`] || '';
   previewEl.innerHTML = '';
@@ -4775,18 +4802,7 @@ function renderSolarDailyUI() {
   head.append(titleSpan, degSpan);
   previewEl.appendChild(head);
 
-  const nextSlot = findNextTriggerForSolarDaily(def.key, now);
-  if (activeSlot && activeSlot.available) {
-    const intervalEl = document.createElement('div');
-    intervalEl.className = 'solar-preview-interval tabular-nums';
-    const intervalText = activeSlot.isPoint
-      ? formatHM(activeSlot.startDate)
-      : `${formatHM(activeSlot.startDate)}–${formatHM(activeSlot.endDate)}`;
-    const signalTime = formatHM(nextSlot.triggerDate);
-    const signalDate = formatDDMM(nextSlot.triggerDate);
-    intervalEl.textContent = `${intervalText} · ${labels.solar_slot_signal_prefix || 'Сигнал'}: ${signalDate} · ${signalTime}`;
-    previewEl.appendChild(intervalEl);
-  } else {
+  if (!activeSlot || !activeSlot.available) {
     const warnEl = document.createElement('div');
     warnEl.className = 'solar-preview-warning';
     warnEl.textContent = activeSlot?.reason === 'polar_night'
@@ -4799,7 +4815,7 @@ function renderSolarDailyUI() {
       const nextRange = nextSlot.isPoint
         ? formatHM(nextSlot.startDate)
         : `${formatHM(nextSlot.startDate)}–${formatHM(nextSlot.endDate)}`;
-      nextEl.textContent = `${labels.solar_slot_next_available || 'Ближайший день'}: ${formatDDMMYYYY(nextSlot.triggerDate)} (${nextRange})`;
+      nextEl.textContent = `${labels.solar_slot_next_available || 'Ближайший день'}: ${formatDDMMYYYY(nextSlot.triggerDate, lang)} (${nextRange})`;
       previewEl.appendChild(nextEl);
     }
   }
@@ -6054,6 +6070,28 @@ function escapeHtml(str) {
 // =========================================================================
 // Reminder Calculators & Form Helpers
 // =========================================================================
+function syncLunarTimeSliderLabel(dayNum = null, dict = getActiveDictionary()) {
+  const labelEl = document.getElementById('label-lunar-time-slider');
+  if (!labelEl) return;
+  const selectEl = document.getElementById('input-lunar-day');
+  const safeDay = Math.max(1, Math.min(30, Number(dayNum || selectEl?.value) || 1));
+  const labels = getUILabels(dict);
+  const lang = dict?.meta?.lang || 'ru-RU';
+  const baseLang = lang.split('-')[0].toLowerCase();
+  const dayOrd =
+    baseLang === 'ru'
+      ? `${safeDay}-х`
+      : baseLang === 'en'
+      ? toEnglishOrdinal(safeDay)
+      : baseLang === 'fr'
+      ? (safeDay === 1 ? '1er' : `${safeDay}e`)
+      : String(safeDay);
+  const tpl = labels.label_lunar_time_slider_day;
+  labelEl.textContent = tpl
+    ? tpl.replace('{day}', dayOrd)
+    : (labels.label_lunar_time_slider || 'Время внутри лунных суток');
+}
+
 function updateLunarTimeSlider(dayNum = null, preferredMinutes = null) {
   const selectEl = document.getElementById('input-lunar-day');
   const sliderEl = document.getElementById('input-lunar-time-slider');
@@ -6062,6 +6100,8 @@ function updateLunarTimeSlider(dayNum = null, preferredMinutes = null) {
   if (!selectEl || !sliderEl || !boundsEl || !readoutEl) return;
 
   const targetDay = dayNum || Number(selectEl.value) || 1;
+  const dict = getActiveDictionary();
+  syncLunarTimeSliderLabel(targetDay, dict);
   const found = findNextLunarDayInterval(targetDay, new Date());
   lunarSliderInterval = found;
 
@@ -6086,7 +6126,6 @@ function updateLunarTimeSlider(dayNum = null, preferredMinutes = null) {
   boundsEl.textContent = isSameCalendarDay(found.startDate, found.endDate)
     ? `${formatDDMM(found.startDate)} · ${formatHM(found.startDate)}–${formatHM(found.endDate)}`
     : `${formatDDMM(found.startDate)} · ${formatHM(found.startDate)} — ${formatDDMM(found.endDate)} · ${formatHM(found.endDate)}`;
-  const dict = getActiveDictionary();
   const zodiacEl = document.getElementById('lunar-range-zodiac');
   if (zodiacEl) {
     const startSign = getLocalizedZodiacSign(dict, getMoonPhaseInfo(found.startDate).zodiacSign);

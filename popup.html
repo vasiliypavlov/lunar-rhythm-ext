@@ -213,7 +213,7 @@
           <div id="mode-panel-lunar" class="mode-panel">
             <label class="field-label" for="input-lunar-day" data-i18n="label_lunar_day_range">Номер лунных суток (1–30)</label>
             <select id="input-lunar-day" class="select-input tabular-nums"></select>
-            <label class="field-label" for="input-lunar-time-slider" data-i18n="label_lunar_time_slider">Время внутри лунных суток</label>
+            <label id="label-lunar-time-slider" class="field-label" for="input-lunar-time-slider" data-i18n="label_lunar_time_slider">Время внутри лунных суток</label>
             <div id="lunar-time-range-wrap" class="lunar-slider-wrap">
               <div id="lunar-time-slider-value" class="lunar-slider-readout tabular-nums"></div>
               <input type="range" id="input-lunar-time-slider" class="lunar-time-slider" min="0" max="100" step="1" value="0" />
@@ -240,6 +240,7 @@
                 </div>
                 <input type="range" id="input-solar-daily-slider" class="lunar-time-slider solar-range-input" min="0" max="9" step="1" value="4" />
                 <div id="solar-daily-ticks" class="solar-daily-ticks" role="group" aria-label="Суточные фазы Солнца"></div>
+                <div id="solar-daily-date-readout" class="solar-year-date-readout tabular-nums"></div>
               </div>
               <div id="solar-daily-preview" class="solar-preview-card"></div>
               <label class="checkbox-row">

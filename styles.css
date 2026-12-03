@@ -1685,6 +1685,11 @@ body {
   cursor: pointer;
 }
 
+.form-card .checkbox-row {
+  margin: 7px 0;
+  padding: 4px 0;
+}
+
 .checkbox-row input[type="checkbox"] {
   accent-color: var(--accent-gold);
   width: 15px;
