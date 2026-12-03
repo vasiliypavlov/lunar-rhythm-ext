@@ -749,9 +749,14 @@ chrome.notifications.onClicked.addListener(async (notificationId) => {
   const kind = parts[0];
   let payload = { type: 'briefing', createdAt: Date.now() };
 
+  const winPromise =
+    chrome.windows && typeof chrome.windows.getLastFocused === 'function'
+      ? chrome.windows.getLastFocused({ populate: false, windowTypes: ['normal'] }).catch(() => null)
+      : Promise.resolve(null);
+
   if (kind === 'reminder') {
     const remId = parts[1];
-    const state = await getState();
+    const [state] = await Promise.all([getState(), winPromise]);
     const rem = state.reminders.find(r => r.id === remId);
     payload = {
       type: 'reminder',
@@ -763,21 +768,52 @@ chrome.notifications.onClicked.addListener(async (notificationId) => {
     };
   }
 
-  await chrome.storage.local.set({ pendingAutoplay: payload, ringingAlarm: null });
-  await chrome.notifications.clear(notificationId);
+  let targetWin = await winPromise;
+  if (!targetWin && chrome.windows && typeof chrome.windows.getAll === 'function') {
+    const allWins = await chrome.windows.getAll({ windowTypes: ['normal'] }).catch(() => []);
+    targetWin = allWins.find(w => w.state !== 'minimized') || allWins[0] || null;
+  }
 
-  try {
-    if (chrome.action && typeof chrome.action.openPopup === 'function') {
+  if (chrome.notifications && typeof chrome.notifications.clear === 'function') {
+    chrome.notifications.clear(notificationId).catch(() => {});
+  }
+  await chrome.storage.local.set({ pendingAutoplay: payload, ringingAlarm: null });
+
+  if (chrome.action && typeof chrome.action.openPopup === 'function') {
+    try {
+      if (targetWin && Number.isFinite(targetWin.id)) {
+        if (!targetWin.focused || targetWin.state === 'minimized') {
+          const updateProps = { focused: true };
+          if (targetWin.state === 'minimized') updateProps.state = 'normal';
+          await chrome.windows.update(targetWin.id, updateProps).catch(() => {});
+        }
+        await chrome.action.openPopup({ windowId: targetWin.id });
+        return;
+      }
       await chrome.action.openPopup();
+      return;
+    } catch (_) {
+      // Fallback to popup window or tab when openPopup() cannot attach
+    }
+  }
+
+  const autoplayUrl = chrome.runtime.getURL('popup.html?autoplay=1');
+  try {
+    if (chrome.windows && typeof chrome.windows.create === 'function') {
+      await chrome.windows.create({
+        url: autoplayUrl,
+        type: 'popup',
+        width: 420,
+        height: 640,
+        focused: true
+      });
       return;
     }
   } catch (_) {
-    // Fallback to opening popup.html in a tab when openPopup() cannot attach to a window
+    // Fallback to tab below
   }
 
-  await chrome.tabs.create({
-    url: chrome.runtime.getURL('popup.html?autoplay=1')
-  });
+  await chrome.tabs.create({ url: autoplayUrl });
 });
 
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {

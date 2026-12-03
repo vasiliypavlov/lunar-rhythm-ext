@@ -2597,6 +2597,117 @@ export function getSolarYearPhaseInfo(lonDeg, birthLonDeg = null) {
   };
 }
 
+function getLocalNoonMs(date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0).getTime();
+}
+
+function calendarDaysBetween(earlierDate, laterDate) {
+  return Math.round((getLocalNoonMs(laterDate) - getLocalNoonMs(earlierDate)) / 86400000);
+}
+
+function isSameLocalCalDay(a, b) {
+  return Boolean(
+    a &&
+      b &&
+      a.getFullYear() === b.getFullYear() &&
+      a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate()
+  );
+}
+
+function findLastSunLonCrossing(targetDeg, refDate, maxBackDays = 370) {
+  const ref = refDate instanceof Date ? refDate : new Date(refDate);
+  const target = norm360(targetDeg);
+  const refJD = toJulianDay(ref);
+
+  // Check +/- 2 days first so a crossing occurring later on the same calendar day still counts as Day 1
+  for (let d = -2; d <= 1; d++) {
+    const t1 = refJD + d;
+    const t2 = t1 + 1;
+    const s1 = signedAngleDiff(getSunPosition(t1).lon, target);
+    const s2 = signedAngleDiff(getSunPosition(t2).lon, target);
+    if (s1 <= 0 && s2 >= 0) {
+      const crossJD = refineSunLongitudeJD(t1, t2, target);
+      const crossDate = fromJulianDay(crossJD);
+      if (isSameLocalCalDay(crossDate, ref) || crossJD <= refJD) {
+        return { jd: crossJD, date: crossDate };
+      }
+    }
+  }
+
+  for (let d = 0; d <= maxBackDays; d += 2) {
+    const t2 = refJD - d + 0.5;
+    const t1 = t2 - 2;
+    const s1 = signedAngleDiff(getSunPosition(t1).lon, target);
+    const s2 = signedAngleDiff(getSunPosition(t2).lon, target);
+    if (s1 <= 0 && s2 >= 0) {
+      const crossJD = refineSunLongitudeJD(t1, t2, target);
+      const crossDate = fromJulianDay(crossJD);
+      if (isSameLocalCalDay(crossDate, ref) || crossJD <= refJD) {
+        return { jd: crossJD, date: crossDate };
+      }
+    }
+  }
+  return null;
+}
+
+function findNextSunLonCrossingAfter(targetDeg, afterJD, minDays = 5, maxDays = 115) {
+  const target = norm360(targetDeg);
+  for (let d = minDays; d <= maxDays; d += 2) {
+    const t1 = afterJD + d;
+    const t2 = t1 + 2;
+    const s1 = signedAngleDiff(getSunPosition(t1).lon, target);
+    const s2 = signedAngleDiff(getSunPosition(t2).lon, target);
+    if (s1 <= 0 && s2 >= 0) {
+      const crossJD = refineSunLongitudeJD(t1, t2, target);
+      return { jd: crossJD, date: fromJulianDay(crossJD) };
+    }
+  }
+  return null;
+}
+
+function computeSectorDayProgress(startDeg, endDeg, refDate) {
+  const startEv = findLastSunLonCrossing(startDeg, refDate, 370);
+  if (!startEv) return { day: 1, totalDays: 91 };
+  const endEv = findNextSunLonCrossingAfter(endDeg, startEv.jd, 65, 115);
+  const totalDays = endEv
+    ? Math.max(1, calendarDaysBetween(startEv.date, endEv.date))
+    : 91;
+  const rawDay = calendarDaysBetween(startEv.date, refDate) + 1;
+  return {
+    day: Math.max(1, Math.min(totalDays, rawDay)),
+    totalDays
+  };
+}
+
+export function getSolarYearSectorMetrics(referenceMoment, lonDeg, birthLonDeg = null) {
+  const ref = referenceMoment instanceof Date ? referenceMoment : new Date(referenceMoment);
+  const normLon = norm360(lonDeg);
+  const eqEv = findLastSunLonCrossing(0, ref, 372);
+  const equinoxDay = eqEv ? Math.max(1, calendarDaysBetween(eqEv.date, ref) + 1) : 1;
+
+  const qIdx = Math.floor(normLon / 90) % 4;
+  const seasonStartDeg = qIdx * 90;
+  const seasonEndDeg = ((qIdx + 1) * 90) % 360;
+  const seasonProgress = computeSectorDayProgress(seasonStartDeg, seasonEndDeg, ref);
+
+  let personalProgress = null;
+  if (birthLonDeg !== null && birthLonDeg !== undefined && Number.isFinite(birthLonDeg)) {
+    const bLon = norm360(birthLonDeg);
+    const deltaDeg = norm360(normLon - bLon);
+    const pIdx = Math.floor(deltaDeg / 90) % 4;
+    const pStart = norm360(bLon + pIdx * 90);
+    const pEnd = norm360(bLon + (pIdx + 1) * 90);
+    personalProgress = computeSectorDayProgress(pStart, pEnd, ref);
+  }
+
+  return {
+    equinoxDay,
+    seasonProgress,
+    personalProgress
+  };
+}
+
 export function computePersonalSolarState(birthDateStr, refMoment = new Date(), birthTimeStr = '') {
   const birthMoment = parseBirthDateString(birthDateStr, birthTimeStr);
   if (!birthMoment) return null;

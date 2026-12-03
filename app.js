@@ -44,6 +44,7 @@ import {
   getSolarDailyPhaseSlot,
   getAllSolarDailySlots,
   getSolarYearPhaseInfo,
+  getSolarYearSectorMetrics,
   norm360,
   parseBirthDateString,
   parseObserverCoord,
@@ -2839,7 +2840,7 @@ function updateDateContextButton(primaryDict = getActiveDictionary()) {
     ? `${dict.phases[personal.phaseKey]?.badge || ''} · ${humanDate}`
     : (isToday ? `${labels.label_today} · ${humanDate}` : humanDate);
 
-  btn.textContent = canReturn ? `↩ ${baseText}` : baseText;
+  btn.textContent = baseText;
   btn.disabled = !canReturn;
   btn.classList.toggle('is-returnable', canReturn);
   const backTitle = labels.btn_back_today_title || labels.btn_back_today || labels.label_today;
@@ -4973,25 +4974,40 @@ function renderSolarYearUI() {
     phase_decline: labels.solar_season_decline || 'Спад / Осенний сбор',
     phase_minimum: labels.solar_season_minimum || 'Минимум / Зимний покой'
   };
-  const srFullMap = {
-    phase_rise: labels.solar_personal_rise_full || 'Личный Разгон',
-    phase_peak: labels.solar_personal_peak_full || 'Личный Пик',
-    phase_decline: labels.solar_personal_decline_full || 'Личный Спад',
-    phase_minimum: labels.solar_personal_min_full || 'Личный Минимум'
+  const srLineMap = {
+    phase_rise: labels.solar_personal_phase_rise_line || 'Разгон (+{deg}°) / Инициатива',
+    phase_peak: labels.solar_personal_phase_peak_line || 'Пик (+{deg}°) / Реализация',
+    phase_decline: labels.solar_personal_phase_decline_line || 'Спад (+{deg}°) / Оптимизация',
+    phase_minimum: labels.solar_personal_phase_min_line || 'Минимум (+{deg}°) / Восстановление'
   };
   const wheelPt = yInfo.nearestWheel || yInfo.sectorWheel;
   const wheelTitle = wheelPt ? (labels[`solar_wheel_${wheelPt.key}`] || '') : '';
-  const signName = getLocalizedZodiacSign(dict, getZodiacSign(lonDeg));
-  const weekday = getShortWeekday(exactMoment, dict.meta?.lang || 'ru-RU');
+  const lang = dict.meta?.lang || 'ru-RU';
+  const baseLang = lang.split('-')[0].toLowerCase();
+  const weekday = getShortWeekday(exactMoment, lang);
+  const solarTrend = getSolarDayTrend(exactMoment);
+  const sectorMetrics = getSolarYearSectorMetrics(
+    exactMoment,
+    lonDeg,
+    personalSolar ? personalSolar.birthSunLon : null
+  );
+  const eqDayStr = (labels.solar_equinox_day_tpl || 'День {day}-й').replace(
+    '{day}',
+    String(sectorMetrics.equinoxDay)
+  );
+  const dayUnit = baseLang === 'ru' ? 'ч' : (labels.solar_day_unit || 'h');
+  const dayLenPart = `${solarTrend.dirGlyph} ${solarTrend.dayHours.toFixed(1)} ${dayUnit}`;
+  const sectorTpl = labels.solar_sector_day_tpl || 'день {day} из {total}';
 
   previewEl.innerHTML = '';
   const head = document.createElement('div');
   head.className = 'solar-preview-head';
   const headLeft = document.createElement('span');
-  headLeft.textContent = `${Math.round(lonDeg)}° · ${signName}`;
+  headLeft.className = 'tabular-nums';
+  headLeft.textContent = `${eqDayStr} · ${dayLenPart}`;
   const headRight = document.createElement('span');
   headRight.className = 'solar-preview-interval tabular-nums';
-  headRight.textContent = `${formatDDMMYYYY(exactMoment)} · ${weekday} · ${formatHM(exactMoment)}`;
+  headRight.textContent = `${formatDDMMYYYY(exactMoment, lang)} · ${weekday} · ${formatHM(exactMoment)}`;
   head.append(headLeft, headRight);
   previewEl.appendChild(head);
 
@@ -5003,20 +5019,41 @@ function renderSolarYearUI() {
     wheelLine.textContent = wheelTitle;
     seasonBlock.appendChild(wheelLine);
   }
-  const seasonLine = document.createElement('div');
+  const seasonRow = document.createElement('div');
+  seasonRow.className = 'solar-preview-subrow';
+  const seasonLine = document.createElement('span');
   seasonLine.className = 'solar-season-subtitle muted-meta';
   seasonLine.textContent = seasonMap[yInfo.quadrantKey];
-  seasonBlock.appendChild(seasonLine);
+  const seasonCountEl = document.createElement('span');
+  seasonCountEl.className = 'solar-preview-daycount tabular-nums';
+  seasonCountEl.textContent = sectorTpl
+    .replace('{day}', String(sectorMetrics.seasonProgress.day))
+    .replace('{total}', String(sectorMetrics.seasonProgress.totalDays));
+  seasonRow.append(seasonLine, seasonCountEl);
+  seasonBlock.appendChild(seasonRow);
   previewEl.appendChild(seasonBlock);
 
-  if (yInfo.personal) {
+  if (yInfo.personal && sectorMetrics.personalProgress) {
     const srBlock = document.createElement('div');
-    srBlock.className = 'solar-sr-block muted-meta';
+    srBlock.className = 'solar-sr-block';
     const srTitleEl = document.createElement('div');
+    srTitleEl.className = 'solar-wheel-title';
     srTitleEl.textContent = `${labels.hero_solar_personal_trend_title || 'Личный солнечный ритм (Соляр)'}:`;
-    const srValueEl = document.createElement('div');
-    srValueEl.textContent = `${srFullMap[yInfo.personal.phaseKey]} (+${Math.round(yInfo.personal.deltaDeg)}°)`;
-    srBlock.append(srTitleEl, srValueEl);
+    const srRow = document.createElement('div');
+    srRow.className = 'solar-preview-subrow';
+    const srValueEl = document.createElement('span');
+    srValueEl.className = 'muted-meta';
+    srValueEl.textContent = (srLineMap[yInfo.personal.phaseKey] || '').replace(
+      '{deg}',
+      String(Math.round(yInfo.personal.deltaDeg))
+    );
+    const srCountEl = document.createElement('span');
+    srCountEl.className = 'solar-preview-daycount tabular-nums';
+    srCountEl.textContent = sectorTpl
+      .replace('{day}', String(sectorMetrics.personalProgress.day))
+      .replace('{total}', String(sectorMetrics.personalProgress.totalDays));
+    srRow.append(srValueEl, srCountEl);
+    srBlock.append(srTitleEl, srRow);
     previewEl.appendChild(srBlock);
   }
 }
@@ -5140,9 +5177,39 @@ function stripLeadingOrderNumber(str) {
   return String(str || '').replace(/^\s*\d+\.\s*/, '').trim();
 }
 
-function getReminderHeaderParts(rem, labels, dict) {
+function formatLunarDayAndPhaseParts(dayNum, refDate, labels, dict) {
   const lang = dict?.meta?.lang || 'ru-RU';
   const baseLang = lang.split('-')[0].toLowerCase();
+  const safeDay = Number(dayNum) || 1;
+  const desc = getLunarDayPhaseDescriptor(safeDay, refDate);
+  const dayOrd =
+    baseLang === 'ru'
+      ? getRuOrdinalNumeric(safeDay)
+      : baseLang === 'en'
+      ? toEnglishOrdinal(safeDay)
+      : String(safeDay);
+  const lunarPrefix = `${dayOrd} ${labels.lunar_day_full || 'лунные сутки'}`;
+  let phasePart = '';
+  if (safeDay === 1 || desc.phaseGlyph === '○') {
+    phasePart = `○ ${labels.lunar_day_new_moon || 'новолуние'}`;
+  } else if (desc.phaseGlyph === '●') {
+    phasePart = `● ${labels.lunar_day_full_moon || 'полнолуние'}`;
+  } else if (desc.phaseGlyph.includes('¼') || desc.phaseGlyph.includes('¾')) {
+    phasePart = desc.phaseGlyph;
+  } else {
+    const pOrd =
+      baseLang === 'ru'
+        ? `${desc.phaseDayNum}-й`
+        : baseLang === 'en'
+        ? toEnglishOrdinal(desc.phaseDayNum)
+        : String(desc.phaseDayNum);
+    phasePart = `${desc.phaseGlyph} ${pOrd} ${labels.phase_day_short_unit || 'дн.'}`;
+  }
+  return { lunarPrefix, phasePart };
+}
+
+function getReminderHeaderParts(rem, labels, dict) {
+  const lang = dict?.meta?.lang || 'ru-RU';
   const refDate = rem.nextTriggerAt
     ? new Date(rem.nextTriggerAt)
     : (rem.dateISO ? (parseBirthDateString(rem.dateISO) || new Date()) : new Date());
@@ -5186,31 +5253,12 @@ function getReminderHeaderParts(rem, labels, dict) {
       secondaryLine: `${lon}° · ${signName}`
     };
   }
-  const dayNum = Number(rem.lunarDay) || 1;
-  const desc = getLunarDayPhaseDescriptor(dayNum, refDate);
-  const dayOrd =
-    baseLang === 'ru'
-      ? getRuOrdinalNumeric(dayNum)
-      : baseLang === 'en'
-      ? toEnglishOrdinal(dayNum)
-      : String(dayNum);
-  const lunarPrefix = `${dayOrd} ${labels.lunar_day_full || 'лунные сутки'}`;
-  let phasePart = '';
-  if (dayNum === 1 || desc.phaseGlyph === '○') {
-    phasePart = `○ ${labels.lunar_day_new_moon || 'новолуние'}`;
-  } else if (desc.phaseGlyph === '●') {
-    phasePart = `● ${labels.lunar_day_full_moon || 'полнолуние'}`;
-  } else if (desc.phaseGlyph.includes('¼') || desc.phaseGlyph.includes('¾')) {
-    phasePart = desc.phaseGlyph;
-  } else {
-    const pOrd =
-      baseLang === 'ru'
-        ? `${desc.phaseDayNum}-й`
-        : baseLang === 'en'
-        ? toEnglishOrdinal(desc.phaseDayNum)
-        : String(desc.phaseDayNum);
-    phasePart = `${desc.phaseGlyph} ${pOrd} ${labels.phase_day_short_unit || 'дн.'}`;
-  }
+  const { lunarPrefix, phasePart } = formatLunarDayAndPhaseParts(
+    Number(rem.lunarDay) || 1,
+    refDate,
+    labels,
+    dict
+  );
   const lunarDesc = `${lunarPrefix} · ${phasePart}`;
   if (rem.mode === 'lunar') {
     const rawMonthly = labels.label_every_month || 'каждый месяц';
@@ -5384,6 +5432,27 @@ function renderReminderCard(rem, labels, container, dict = getActiveDictionary()
             enabled: true,
             dateISO: toISODate(res.triggerDate),
             nextTriggerAt: res.triggerDate.getTime()
+          };
+        }
+        if (r.mode === 'date') {
+          const mins = typeof r.timeMinutes === 'number' ? r.timeMinutes : 540;
+          const hh = Math.floor(mins / 60);
+          const mm = mins % 60;
+          let target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+          if (target.getTime() <= now.getTime()) {
+            if (target.getTime() > now.getTime() - 60000) {
+              target = new Date(now.getTime() + 3000);
+            } else {
+              target.setDate(target.getDate() + 1);
+            }
+          }
+          const summary = getCalendarDayLunarSummary(target, target);
+          return {
+            ...r,
+            enabled: true,
+            lunarDay: summary.activeLunarDay,
+            dateISO: toISODate(target),
+            nextTriggerAt: target.getTime()
           };
         }
       }
@@ -6040,11 +6109,21 @@ function updateCalendarDateCalcPreview() {
     ? computePersonalState(effBirthDate, parsed, targetAt, appState.birthTime)
     : null;
   const signName = getLocalizedZodiacSign(dict, summary.phaseInfo.zodiacSign);
+  const { lunarPrefix, phasePart } = formatLunarDayAndPhaseParts(
+    summary.activeLunarDay,
+    targetAt,
+    labels,
+    dict
+  );
   box.innerHTML = '';
   const primaryLineEl = document.createElement('div');
   primaryLineEl.className = 'calc-preview-line';
-  primaryLineEl.textContent = `${summary.activeLunarDay} ${labels.lunar_day_full} (${signName}, ${summary.phaseInfo.illuminationExact.toFixed(1)}%)`;
+  primaryLineEl.textContent = lunarPrefix;
   box.appendChild(primaryLineEl);
+  const detailsLineEl = document.createElement('div');
+  detailsLineEl.className = 'calc-preview-line';
+  detailsLineEl.textContent = `${phasePart} · ${signName} · ${summary.phaseInfo.illuminationExact.toFixed(1)}%`;
+  box.appendChild(detailsLineEl);
   if (personal) {
     const phaseTitle = dict.phases[personal.phaseKey]?.title || '';
     const secondaryLineEl = document.createElement('div');
@@ -6992,11 +7071,18 @@ function bindEvents() {
     const text = input.value.trim();
     if (!text || !dayNoteTargetDate) return;
 
+    const now = new Date();
+    const isTodayNote = isSameCalendarDay(dayNoteTargetDate, now);
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const noteMins = isTodayNote && nowMins >= 540 ? Math.min(23 * 60 + 59, nowMins + 1) : 540;
     const midday = new Date(
       dayNoteTargetDate.getFullYear(),
       dayNoteTargetDate.getMonth(),
       dayNoteTargetDate.getDate(),
-      9, 0, 0, 0
+      Math.floor(noteMins / 60),
+      noteMins % 60,
+      0,
+      0
     );
     const summary = getCalendarDayLunarSummary(dayNoteTargetDate, midday);
     const newRem = {
@@ -7004,7 +7090,7 @@ function bindEvents() {
       mode: 'date',
       lunarDay: summary.activeLunarDay,
       dateISO: toISODate(dayNoteTargetDate),
-      timeMinutes: 540,
+      timeMinutes: noteMins,
       color: 'none',
       text,
       repeatMonthly: false,
@@ -7056,8 +7142,13 @@ function bindEvents() {
     document.querySelectorAll('#reminder-color-row .color-swatch-btn').forEach(btn => {
       btn.classList.toggle('active', (btn.dataset.color || 'none') === 'none');
     });
+    const freshTodayIso = toISODate(new Date());
+    const calDateResetEl = document.getElementById('input-calendar-date');
+    const calPickerResetEl = document.getElementById('input-calendar-date-picker');
+    if (calDateResetEl) calDateResetEl.value = formatIsoToDisplayDate(freshTodayIso);
+    if (calPickerResetEl) calPickerResetEl.value = freshTodayIso;
     const calTimeEl = document.getElementById('input-calendar-time');
-    if (calTimeEl) calTimeEl.value = formatHMInput(new Date());
+    if (calTimeEl) calTimeEl.value = formatHMInput(new Date(Date.now() + 60000));
     document.getElementById('input-repeat-monthly').checked = false;
     const solarDailySlider = document.getElementById('input-solar-daily-slider');
     if (solarDailySlider) solarDailySlider.value = '4';
@@ -7348,6 +7439,15 @@ function bindEvents() {
       return;
     }
 
+    if (/[./-]/.test(rawVal)) {
+      const cleaned = rawVal.replace(/[^\d./-]/g, '').slice(0, 10);
+      if (e.target.value !== cleaned) e.target.value = cleaned;
+      const parsedIso = parseDisplayOrIsoDate(cleaned);
+      if (calPicker) calPicker.value = parsedIso || '';
+      updateCalendarDateCalcPreview();
+      return;
+    }
+
     const digits = rawVal.replace(/\D/g, '').slice(0, 8);
     const formatted = maskBirthDateDigits(digits);
     if (e.target.value !== formatted) {
@@ -7409,6 +7509,10 @@ function bindEvents() {
       ? appState.reminders.find(r => r.id === editingReminderId)
       : null;
 
+    const nowMs = Date.now();
+    const wasExpiredOrMissing =
+      !existingRem || !existingRem.nextTriggerAt || existingRem.nextTriggerAt <= nowMs;
+
     let savedRem;
     if (reminderFormMode === 'lunar') {
       const lunarDay = Number(lunarSelect.value) || 1;
@@ -7419,9 +7523,15 @@ function bindEvents() {
         sliderInterval.endDate,
         lunarSliderMinutes
       );
-      const nextDate = sliderTrigger.getTime() > Date.now()
+      const nextDate = sliderTrigger.getTime() > nowMs
         ? sliderTrigger
         : findNextTriggerForLunarReminder(lunarDay, lunarSliderMinutes, new Date()).triggerDate;
+      const schedChanged =
+        !existingRem ||
+        existingRem.mode !== 'lunar' ||
+        existingRem.lunarDay !== lunarDay ||
+        existingRem.timeMinutes !== lunarSliderMinutes;
+      const isFuture = nextDate.getTime() > nowMs;
       savedRem = {
         id: existingRem ? existingRem.id : `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         mode: 'lunar',
@@ -7431,7 +7541,7 @@ function bindEvents() {
         color: reminderSelectedColor || 'none',
         text,
         repeatMonthly,
-        enabled: existingRem ? existingRem.enabled : true,
+        enabled: isFuture && (existingRem ? (existingRem.enabled || schedChanged || wasExpiredOrMissing) : true),
         nextTriggerAt: nextDate.getTime()
       };
     } else if (reminderFormMode === 'solar') {
@@ -7443,6 +7553,9 @@ function bindEvents() {
         const slot = findNextTriggerForSolarDaily(def.key, now);
         const nextDate = slot.triggerDate;
         const summary = getCalendarDayLunarSummary(nextDate, nextDate);
+        const schedChanged =
+          !existingRem || existingRem.mode !== 'solar_daily' || existingRem.solarSlot !== def.key;
+        const isFuture = nextDate.getTime() > nowMs;
         savedRem = {
           id: existingRem ? existingRem.id : `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           mode: 'solar_daily',
@@ -7454,11 +7567,12 @@ function bindEvents() {
           color: reminderSelectedColor || 'none',
           text,
           repeatDaily,
-          enabled: existingRem ? existingRem.enabled : true,
+          enabled: isFuture && (existingRem ? (existingRem.enabled || schedChanged || wasExpiredOrMissing) : true),
           nextTriggerAt: nextDate.getTime()
         };
       } else {
         const lonDeg = norm360(Number(document.getElementById('input-solar-lon-slider')?.value) || 0);
+        const roundedLon = Math.round(lonDeg);
         const repeatYearly = Boolean(document.getElementById('input-solar-year-repeat')?.checked);
         const timeVal = document.getElementById('input-solar-year-time')?.value || '09:00';
         const [hh, mm] = timeVal.split(':').map(Number);
@@ -7477,21 +7591,32 @@ function bindEvents() {
             0,
             0
           );
+          if (nextDate.getTime() <= nowMs && nextDate.getTime() > nowMs - 60000) {
+            nextDate = new Date(nowMs + 3000);
+          }
         } else {
           nextDate = findNextDateForSolarLon(lonDeg, now, timeMinutes).triggerDate;
         }
         const summary = getCalendarDayLunarSummary(nextDate, nextDate);
+        const nextIso = toISODate(nextDate);
+        const schedChanged =
+          !existingRem ||
+          existingRem.mode !== 'solar_year' ||
+          Math.round(norm360(Number(existingRem.solarLon) || 0)) !== roundedLon ||
+          existingRem.dateISO !== nextIso ||
+          existingRem.timeMinutes !== timeMinutes;
+        const isFuture = nextDate.getTime() > nowMs;
         savedRem = {
           id: existingRem ? existingRem.id : `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
           mode: 'solar_year',
-          solarLon: Math.round(lonDeg),
+          solarLon: roundedLon,
           lunarDay: summary.activeLunarDay,
-          dateISO: toISODate(nextDate),
+          dateISO: nextIso,
           timeMinutes,
           color: reminderSelectedColor || 'none',
           text,
           repeatYearly,
-          enabled: existingRem ? existingRem.enabled : true,
+          enabled: isFuture && (existingRem ? (existingRem.enabled || schedChanged || wasExpiredOrMissing) : true),
           nextTriggerAt: nextDate.getTime()
         };
       }
@@ -7511,20 +7636,30 @@ function bindEvents() {
       }
       const timeVal = (calTimeInput && calTimeInput.value) || '09:00';
       const [hh, mm] = timeVal.split(':').map(Number);
+      const timeMinutes = (hh || 0) * 60 + (mm || 0);
       const dateStr = parsedIso;
       const parsed = parseBirthDateString(dateStr) || new Date();
-      const targetAt = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), hh || 0, mm || 0, 0, 0);
+      let targetAt = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate(), hh || 0, mm || 0, 0, 0);
+      if (targetAt.getTime() <= nowMs && targetAt.getTime() > nowMs - 60000) {
+        targetAt = new Date(nowMs + 3000);
+      }
       const summary = getCalendarDayLunarSummary(parsed, targetAt);
+      const schedChanged =
+        !existingRem ||
+        existingRem.mode !== 'date' ||
+        existingRem.dateISO !== dateStr ||
+        existingRem.timeMinutes !== timeMinutes;
+      const isFuture = targetAt.getTime() > nowMs;
       savedRem = {
         id: existingRem ? existingRem.id : `rem_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         mode: 'date',
         lunarDay: summary.activeLunarDay,
         dateISO: dateStr,
-        timeMinutes: (hh || 0) * 60 + (mm || 0),
+        timeMinutes,
         color: reminderSelectedColor || 'none',
         text,
         repeatMonthly: false,
-        enabled: existingRem ? existingRem.enabled : true,
+        enabled: isFuture && (existingRem ? (existingRem.enabled || schedChanged || wasExpiredOrMissing) : true),
         nextTriggerAt: targetAt.getTime()
       };
     }
@@ -8063,31 +8198,39 @@ function bindEvents() {
   });
 }
 
+let isHandlingPendingAutoplay = false;
+
 async function handlePendingAutoplay() {
+  if (isHandlingPendingAutoplay) return;
   const params = new URLSearchParams(window.location.search);
   const urlAutoplay = params.get('autoplay') === '1';
   const pending = appState.pendingAutoplay;
 
   if (!urlAutoplay && !pending) return;
 
-  if (pending) {
-    await extBridge.saveState({ pendingAutoplay: null });
-    appState.pendingAutoplay = null;
-  }
-
-  const dict = getActiveDictionary();
-  if (pending && pending.type === 'reminder' && (pending.text || pending.mode)) {
-    if (appState.activeAlarm || appState.ringingAlarm) {
-      stopWebAlarmRing();
-      appState.activeAlarm = null;
-      appState.ringingAlarm = null;
-      await extBridge.saveState({ activeAlarm: null, ringingAlarm: null });
-      renderUI();
+  isHandlingPendingAutoplay = true;
+  try {
+    if (pending) {
+      await extBridge.saveState({ pendingAutoplay: null });
+      appState.pendingAutoplay = null;
     }
-    const args = getReminderSpeakArgs(pending.text || '', pending, dict);
-    await speakText(args.text, args.prefix);
-  } else {
-    await speakText(buildBriefingSpeechText());
+
+    const dict = getActiveDictionary();
+    if (pending && pending.type === 'reminder' && (pending.text || pending.mode)) {
+      if (appState.activeAlarm || appState.ringingAlarm) {
+        stopWebAlarmRing();
+        appState.activeAlarm = null;
+        appState.ringingAlarm = null;
+        await extBridge.saveState({ activeAlarm: null, ringingAlarm: null });
+        renderUI();
+      }
+      const args = getReminderSpeakArgs(pending.text || '', pending, dict);
+      await speakText(args.text, args.prefix);
+    } else {
+      await speakText(buildBriefingSpeechText());
+    }
+  } finally {
+    isHandlingPendingAutoplay = false;
   }
 }
 
@@ -8110,6 +8253,7 @@ async function init() {
       if (
         changes.activeAlarm ||
         changes.ringingAlarm ||
+        changes.pendingAutoplay ||
         changes.reminders ||
         changes.birthDate ||
         changes.birthTime ||
@@ -8128,6 +8272,9 @@ async function init() {
         applyAppearanceSettings();
         setObserverCoords(appState.observerLat, appState.observerLon);
         renderUI();
+        if (changes.pendingAutoplay && changes.pendingAutoplay.newValue) {
+          await handlePendingAutoplay();
+        }
       }
     });
   }

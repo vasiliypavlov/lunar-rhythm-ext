@@ -1260,14 +1260,18 @@ body {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
+  padding: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
 }
 
 .calendar-cell {
   position: relative;
   min-width: 0;
   padding: 3px 2px 3px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 7px;
   display: flex;
   flex-direction: column;
@@ -1781,7 +1785,7 @@ body {
 }
 
 .solar-slider-wrap {
-  gap: 8px;
+  gap: 10px;
 }
 
 #input-solar-daily-slider,
@@ -1791,6 +1795,7 @@ body {
   height: 7px;
   border-radius: 999px;
   outline: none;
+  margin: 8px 0 10px;
   background: linear-gradient(
     90deg,
     #0c1020 0%,
@@ -1920,6 +1925,11 @@ body {
   position: relative;
   display: flex;
   align-items: center;
+  margin: 6px 0 8px;
+}
+
+.solar-lon-slider-shell .lunar-time-slider {
+  margin: 0;
 }
 
 .solar-today-marker {
@@ -2004,10 +2014,35 @@ body {
   flex-shrink: 0;
 }
 
+.solar-season-block,
 .solar-sr-block {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.solar-wheel-title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.solar-preview-subrow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.solar-preview-subrow > :first-child {
+  min-width: 0;
+}
+
+.solar-preview-daycount {
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-size: calc(11px * var(--font-scale));
+  color: var(--text-secondary);
 }
 
 .solar-preview-interval {
