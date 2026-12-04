@@ -610,6 +610,7 @@ export const DICT_ES = {
     "today_guest_heading": "Guía lunar del día",
     "label_personal_resource": "Tu Recurso",
     "label_calendar_backdrop": "Contexto del Calendario",
+    "label_sky_backdrop": "Claves del día",
     "day_status_favorable": "Favorable",
     "day_status_caution": "Con cautela",
     "day_status_refrain": "Mejor abstenerse",
@@ -1081,5 +1082,78 @@ export const DICT_ES = {
     "sun_sr_guest_title": "Revolución Solar no configurada",
     "sun_sr_guest_body": "Indica tu fecha de nacimiento en Ajustes para activar tu ciclo solar anual personal.",
     "sun_sr_dynamic_tpl": "Tu Sol natal: {natalDeg}° (próximo retorno ~{nextDate}). Actual: {phase} ({deltaDeg}°)."
+  },
+  "sky_backdrop": {
+    "sun_roles": {
+      "Овен": "el inicio directo y la iniciativa",
+      "Телец": "lo práctico, los recursos y un ritmo sereno",
+      "Близнецы": "el intercambio de ideas, estudio y contactos ágiles",
+      "Рак": "el hogar, el entorno cercano y el cuidado personal",
+      "Лев": "el liderazgo visible, la seguridad y logros claros",
+      "Дева": "el orden, la precisión y la disciplina operativa",
+      "Весы": "acuerdos equilibrados, alianzas y buen criterio",
+      "Скорпион": "el análisis profundo y el control de recursos",
+      "Стрелец": "aprendizaje, estrategia y nuevos horizontes",
+      "Козерог": "plazos, método y responsabilidad",
+      "Водолей": "métodos nuevos, equipo y flexibilidad",
+      "Рыбы": "reflexión, intuición y cuidado del ritmo"
+    },
+    "moon_roles": {
+      "Овен": "decisiones rápidas e impulso de primer paso",
+      "Телец": "estabilidad, confort y resultados concretos en lo cotidiano",
+      "Близнецы": "mensajería ágil, llamadas breves y cambio rápido de tareas",
+      "Рак": "trato cercano, atención al hogar y sensibilidad emocional",
+      "Лев": "presencia visible, franqueza y seguridad al expresarse",
+      "Дева": "revisión de datos, listas y ajuste fino de la rutina",
+      "Весы": "diálogo tactoso, acuerdos y armonización del trato",
+      "Скорпион": "concentración firme, filtro de ruido y foco en lo esencial",
+      "Стрелец": "mirada amplia, curiosidad y avance con perspectiva",
+      "Козерог": "disciplina, límites claros y apego al calendario",
+      "Водолей": "enfoque original, ideas frescas y soltura frente a rutinas rígidas",
+      "Рыбы": "ritmo pausado, imaginación y escucha de tu propio estado"
+    },
+    "element_pairs": {
+      "fire_fire": "El Fuego del Sol y el Fuego de la Luna multiplican el empuje: sobra iniciativa, evita precipitarte.",
+      "fire_earth": "El Fuego del Sol encuentra la Tierra de la Luna: los planes ambiciosos bajan con claridad a pasos prácticos.",
+      "fire_air": "El Fuego del Sol y el Aire de la Luna aceleran el intercambio: las ideas y propuestas prenden rápido.",
+      "fire_water": "El Fuego del Sol y el Agua de la Luna marcan ritmos distintos: contrasta la prisa externa con tu estado interno.",
+      "earth_fire": "La Tierra del Sol recibe el Fuego de la Luna: una base firme gana chispa para mover tareas estancadas.",
+      "earth_earth": "La Tierra del Sol y la Tierra de la Luna dan máxima solidez: momento ideal para cuentas claras y avance seguro.",
+      "earth_air": "La Tierra del Sol y el Aire de la Luna unen plan y diálogo: conviene revisar detalles y ajustar horarios.",
+      "earth_water": "La Tierra del Sol y el Agua de la Luna se apoyan: productividad serena combinada con cuidado personal.",
+      "air_fire": "El Aire del Sol aviva el Fuego de la Luna: el análisis pasa rápido a la acción y a conversaciones francas.",
+      "air_earth": "El Aire del Sol se asienta en la Tierra de la Luna: resulta fácil filtrar ideas y quedarse con lo viable.",
+      "air_air": "El Aire del Sol y el Aire de la Luna aceleran la información: anota acuerdos para no dispersarte.",
+      "air_water": "El Aire del Sol y el Agua de la Luna hablan idiomas distintos: no saques conclusiones en caliente.",
+      "water_fire": "El Agua del Sol encuentra el Fuego de la Luna: intuiciones o planes reservados buscan salida activa con medida.",
+      "water_earth": "El Agua del Sol se apoya en la Tierra de la Luna: la intuición toma forma concreta y ordenada.",
+      "water_air": "El Agua del Sol y el Aire de la Luna ayudan a ordenar sensaciones mediante conversación y distancia serena.",
+      "water_water": "El Agua del Sol y el Agua de la Luna ahondan la sensibilidad: protege la calma y reduce el ruido externo."
+    },
+    "angles": {
+      "conjunction": {
+        "label": "conjunción",
+        "note": "Punto de inicio: ordena tus intenciones con calma y sin ruido externo."
+      },
+      "harmony": {
+        "label": "armonía",
+        "note": "La energía del mes y el ritmo de estos días se acompañan sin roce."
+      },
+      "tension": {
+        "label": "tensión",
+        "note": "El contraste entre la meta larga y el paso actual pide revisar detalles."
+      },
+      "opposition": {
+        "label": "oposición",
+        "note": "Fuerzas opuestas piden equilibrio y límites serenos."
+      }
+    },
+    "personal_bridges": {
+      "minimum_active": "En tu fase personal de descanso, no sigas la urgencia externa: observa con calma y cuida tu energía.",
+      "decline_active": "En tu fase de descenso, canaliza este empuje externo solo a cerrar pendientes sin asumir nuevas cargas.",
+      "warning_tension": "Con un aspecto personal tenso, haz una pausa antes de decidir y verifica cada acuerdo."
+    },
+    "lead_tpl": "La tendencia del mes marca {sunRole}. Al mismo tiempo, el ritmo de estos días favorece {moonRole}.",
+    "ingress_shift_tpl": "Tras las {time}, la Luna entra en {nextSign}: {nextPair}"
   }
 };

@@ -1339,6 +1339,182 @@ function formatCalendarBackdropText(baseLang, { isPersonal, phaseKey, activeLuna
   return [backdropLead, lunarNoteSentence, contrastSentence].filter(Boolean).join(' ');
 }
 
+function resolveSunMoonAngleKey(elong) {
+  const e = norm360(Number(elong) || 0);
+  if (e <= 22.5 || e >= 337.5) return 'conjunction';
+  if (e >= 157.5 && e <= 202.5) return 'opposition';
+  if ((e >= 67.5 && e <= 112.5) || (e >= 247.5 && e <= 292.5)) return 'tension';
+  return 'harmony';
+}
+
+function formatSunMoonHeaderLine(baseLang, dict, { sunCanonical, moonCanonical, angleKey }) {
+  const sunName = getLocalizedZodiacSign(dict, sunCanonical);
+  const moonName = getLocalizedZodiacSign(dict, moonCanonical);
+  const sameSign = sunCanonical === moonCanonical;
+  switch (baseLang) {
+    case 'ru': {
+      const sunPrep = getRuInZodiacPhrase(sunCanonical, sunName);
+      const moonPrep = getRuInZodiacPhrase(moonCanonical, moonName);
+      if (angleKey === 'conjunction') {
+        return sameSign
+          ? `Солнце и Луна сходятся ${sunPrep}, соединяя импульсы в одной точке`
+          : `Солнце ${sunPrep} и Луна ${moonPrep} сходятся в одном фокусе`;
+      }
+      if (angleKey === 'tension') {
+        return `Солнце ${sunPrep} и Луна ${moonPrep} задают рабочий контраст и требуют настройки`;
+      }
+      if (angleKey === 'opposition') {
+        return `Солнце ${sunPrep} и Луна ${moonPrep} встают друг напротив друга, удерживая баланс`;
+      }
+      return `Солнце ${sunPrep} и Луна ${moonPrep} создают внутреннюю гармонию`;
+    }
+    case 'es': {
+      if (angleKey === 'conjunction') {
+        return sameSign
+          ? `El Sol y la Luna coinciden en ${sunName}`
+          : `El Sol en ${sunName} y la Luna en ${moonName} confluyen en un mismo foco`;
+      }
+      if (angleKey === 'tension') {
+        return `El Sol en ${sunName} y la Luna en ${moonName} marcan una tensión activa para ajustar el paso`;
+      }
+      if (angleKey === 'opposition') {
+        return `El Sol en ${sunName} y la Luna en ${moonName} se sitúan frente a frente y piden equilibrio`;
+      }
+      return `El Sol en ${sunName} y la Luna en ${moonName} crean una armonía serena`;
+    }
+    case 'de': {
+      if (angleKey === 'conjunction') {
+        return sameSign
+          ? `Sonne und Mond treffen sich in ${sunName}`
+          : `Sonne in ${sunName} und Mond in ${moonName} bündeln sich in einem Punkt`;
+      }
+      if (angleKey === 'tension') {
+        return `Sonne in ${sunName} und Mond in ${moonName} erzeugen eine produktive Spannung zur Feinabstimmung`;
+      }
+      if (angleKey === 'opposition') {
+        return `Sonne in ${sunName} und Mond in ${moonName} stehen einander gegenüber und verlangen Balance`;
+      }
+      return `Sonne in ${sunName} und Mond in ${moonName} schaffen eine stimmige innere Harmonie`;
+    }
+    case 'fr': {
+      if (angleKey === 'conjunction') {
+        return sameSign
+          ? `Le Soleil et la Lune se rejoignent en ${sunName}`
+          : `Le Soleil en ${sunName} et la Lune en ${moonName} convergent vers un même point`;
+      }
+      if (angleKey === 'tension') {
+        return `Le Soleil en ${sunName} et la Lune en ${moonName} instaurent une tension constructive propice aux ajustements`;
+      }
+      if (angleKey === 'opposition') {
+        return `Le Soleil en ${sunName} et la Lune en ${moonName} se font face et appellent à l’équilibre`;
+      }
+      return `Le Soleil en ${sunName} et la Lune en ${moonName} créent une harmonie intérieure fluide`;
+    }
+    default: {
+      if (angleKey === 'conjunction') {
+        return sameSign
+          ? `Sun and Moon meet in ${sunName}, aligning energy in one focus`
+          : `Sun in ${sunName} and Moon in ${moonName} converge in a shared focus`;
+      }
+      if (angleKey === 'tension') {
+        return `Sun in ${sunName} and Moon in ${moonName} form a constructive tension that rewards calibration`;
+      }
+      if (angleKey === 'opposition') {
+        return `Sun in ${sunName} and Moon in ${moonName} stand opposite each other, calling for balanced perspective`;
+      }
+      return `Sun in ${sunName} and Moon in ${moonName} create steady inner harmony`;
+    }
+  }
+}
+
+function buildSkyBackdropData(baseLang, ctx) {
+  const {
+    dict,
+    labels,
+    sunLon,
+    moonCanonical,
+    elong,
+    ingressInfo,
+    isPersonal,
+    phaseKey,
+    hasWarning
+  } = ctx;
+
+  if (!dict || dict.meta?.id === 'gardener_ru') return null;
+  const fallbackDict = getBuiltinDictionary(baseLang);
+  const sky = dict.sky_backdrop || fallbackDict?.sky_backdrop;
+  if (!sky) return null;
+
+  const sunCanonical = getZodiacSign(Number(sunLon) || 0);
+  const sunEl = ZODIAC_META[sunCanonical]?.elementKey || 'fire';
+  const moonEl = ZODIAC_META[moonCanonical]?.elementKey || 'fire';
+  const pairKey = `${sunEl}_${moonEl}`;
+  const angleKey = resolveSunMoonAngleKey(elong);
+  const angleObj = sky.angles?.[angleKey] || {};
+
+  const sunRole = sky.sun_roles?.[sunCanonical] || '';
+  const moonRole = sky.moon_roles?.[moonCanonical] || '';
+  const leadLine =
+    sunRole && moonRole && sky.lead_tpl
+      ? sky.lead_tpl.replace('{sunRole}', sunRole).replace('{moonRole}', moonRole)
+      : '';
+
+  const elementLine = sky.element_pairs?.[pairKey] || '';
+  const angleNote = angleObj.note || '';
+
+  let ingressShiftLine = '';
+  if (ingressInfo && ingressInfo.toCanonical && ingressInfo.toCanonical !== moonCanonical && sky.ingress_shift_tpl) {
+    const nextEl = ZODIAC_META[ingressInfo.toCanonical]?.elementKey || 'fire';
+    const nextPair = sky.element_pairs?.[`${sunEl}_${nextEl}`] || '';
+    const nextSignName = ingressInfo.toSignName || getLocalizedZodiacSign(dict, ingressInfo.toCanonical);
+    const nextSignLabel =
+      baseLang === 'ru' ? getRuIntoZodiacPhrase(ingressInfo.toCanonical, nextSignName) : nextSignName;
+    if (nextPair) {
+      ingressShiftLine = sky.ingress_shift_tpl
+        .replace('{time}', ingressInfo.timeStr)
+        .replace('{nextSign}', nextSignLabel)
+        .replace('{nextPair}', nextPair);
+    }
+  }
+
+  const isSkyActive = sunEl === 'fire' || moonEl === 'fire' || moonEl === 'air';
+  const isSkyTense = angleKey === 'tension' || angleKey === 'opposition';
+  let bridgeLine = '';
+  if (isPersonal && phaseKey) {
+    if (phaseKey === 'phase_minimum' && (isSkyActive || isSkyTense)) {
+      bridgeLine = sky.personal_bridges?.minimum_active || '';
+    } else if (phaseKey === 'phase_decline' && (isSkyActive || isSkyTense)) {
+      bridgeLine = sky.personal_bridges?.decline_active || '';
+    } else if (hasWarning && isSkyTense) {
+      bridgeLine = sky.personal_bridges?.warning_tension || '';
+    }
+  }
+
+  const metaLine = formatSunMoonHeaderLine(baseLang, dict, {
+    sunCanonical,
+    moonCanonical,
+    angleKey,
+    angleLabel: angleObj.label || ''
+  });
+  const bodyText = [leadLine, elementLine, angleNote, ingressShiftLine, bridgeLine].filter(Boolean).join(' ');
+  const speechLine = [
+    metaLine ? `${metaLine}.` : '',
+    elementLine,
+    bridgeLine
+  ].filter(Boolean).join(' ');
+
+  return {
+    label: labels?.label_sky_backdrop || fallbackDict?.ui_labels?.label_sky_backdrop || '',
+    metaLine,
+    bodyText,
+    speechLine,
+    pairKey,
+    angleKey,
+    sunCanonical,
+    moonCanonical
+  };
+}
+
 function buildLunarBackdropSpeechLine(baseLang, { lunarDaySpeech, lunarDayNote, phaseKey, activeLunarDay, bgAdvice, contrastSentence }) {
   const lunarPolarity = getLunarDayPolarity(activeLunarDay);
   const personalPolarity = getPersonalPacingPolarity(phaseKey);
@@ -1637,15 +1813,15 @@ function resolveLanguageNameEn(bcp47Lang) {
 }
 
 function formatMoonLocPhrase(baseLang, canonicalSign, signName, ingressInfo, withTimeAdverb = false, includeToday = true) {
-  const ruSignGen = getRuZodiacGenitive(canonicalSign, signName);
+  const ruInPhrase = getRuInZodiacPhrase(canonicalSign, signName);
   if (ingressInfo) {
     const t = ingressInfo.timeStr;
-    const fromRu = getRuZodiacGenitive(ingressInfo.fromCanonical, ingressInfo.fromSignName);
-    const toRu = getRuZodiacGenitive(ingressInfo.toCanonical, ingressInfo.toSignName);
+    const fromRu = getRuInZodiacPhrase(ingressInfo.fromCanonical, ingressInfo.fromSignName);
+    const toRu = getRuInZodiacPhrase(ingressInfo.toCanonical, ingressInfo.toSignName);
     switch (baseLang) {
       case 'ru': {
         const prefix = withTimeAdverb ? (includeToday ? 'сегодня ' : 'в этот день ') : '';
-        return `${prefix}Луна до ${t} в знаке ${fromRu}, далее в знаке ${toRu}`;
+        return `${prefix}Луна до ${t} ${fromRu}, далее ${toRu}`;
       }
       case 'es': {
         const prefix = withTimeAdverb && includeToday ? 'hoy ' : '';
@@ -1654,7 +1830,7 @@ function formatMoonLocPhrase(baseLang, canonicalSign, signName, ingressInfo, wit
       case 'de': {
         const prefix = withTimeAdverb && includeToday ? 'heute steht ' : '';
         const verb = withTimeAdverb && includeToday ? '' : ' steht';
-        return `${prefix}der Mond${verb} bis ${t} im Zeichen ${ingressInfo.fromSignName}, danach im Zeichen ${ingressInfo.toSignName}`;
+        return `${prefix}der Mond${verb} bis ${t} in ${ingressInfo.fromSignName}, danach in ${ingressInfo.toSignName}`;
       }
       case 'fr': {
         const prefix = withTimeAdverb && includeToday ? "aujourd'hui " : '';
@@ -1670,7 +1846,7 @@ function formatMoonLocPhrase(baseLang, canonicalSign, signName, ingressInfo, wit
   switch (baseLang) {
     case 'ru': {
       const prefix = withTimeAdverb ? (includeToday ? 'сегодня ' : 'в этот день ') : '';
-      return `${prefix}Луна в знаке ${ruSignGen}`;
+      return `${prefix}Луна ${ruInPhrase}`;
     }
     case 'es': {
       const prefix = withTimeAdverb && includeToday ? 'hoy ' : '';
@@ -1717,26 +1893,27 @@ function formatSpeechByLang(baseLang, parts) {
     bridgeText,
     edgeInfo,
     bgAdvice,
-    tip
+    tip,
+    skySpeechLine
   } = parts;
 
   const speechSignLead = (langCode) => {
     if (!ingressInfo) {
       switch (langCode) {
-        case 'ru': return `в знаке ${signName}`;
+        case 'ru': return getRuInZodiacPhrase(canonicalSign, signName);
         case 'es': return `en ${signName}`;
-        case 'de': return `im Zeichen ${signName}`;
+        case 'de': return `in ${signName}`;
         case 'fr': return `en ${signName}`;
         default: return `in ${signName}`;
       }
     }
     const t = ingressInfo.timeStr;
-    const fromRu = getRuZodiacGenitive(ingressInfo.fromCanonical, ingressInfo.fromSignName);
-    const toRu = getRuZodiacGenitive(ingressInfo.toCanonical, ingressInfo.toSignName);
+    const fromRu = getRuInZodiacPhrase(ingressInfo.fromCanonical, ingressInfo.fromSignName);
+    const toRu = getRuInZodiacPhrase(ingressInfo.toCanonical, ingressInfo.toSignName);
     switch (langCode) {
-      case 'ru': return `Луна до ${t} в знаке ${fromRu}, далее в знаке ${toRu}`;
+      case 'ru': return `Луна до ${t} ${fromRu}, далее ${toRu}`;
       case 'es': return `con la Luna en ${ingressInfo.fromSignName} hasta las ${t} y luego en ${ingressInfo.toSignName}`;
-      case 'de': return `der Mond steht bis ${t} im Zeichen ${ingressInfo.fromSignName}, danach im Zeichen ${ingressInfo.toSignName}`;
+      case 'de': return `der Mond steht bis ${t} in ${ingressInfo.fromSignName}, danach in ${ingressInfo.toSignName}`;
       case 'fr': return `la Lune est en ${ingressInfo.fromSignName} jusqu'à ${t}, puis en ${ingressInfo.toSignName}`;
       default: return `the Moon is in ${ingressInfo.fromSignName} until ${t}, then in ${ingressInfo.toSignName}`;
     }
@@ -1780,6 +1957,7 @@ function formatSpeechByLang(baseLang, parts) {
           dayThemeFocus,
           lunarDayNote,
           `Обстановка дня располагает к тому, что ${zodiacHint}, а освещённость Луны составляет ${illuminationPct} процентов.`,
+          skySpeechLine,
           transSentence
         ];
       case 'es':
@@ -1788,6 +1966,7 @@ function formatSpeechByLang(baseLang, parts) {
           dayThemeFocus,
           lunarDayNote,
           `La jornada favorece ${zodiacHint}, con una iluminación lunar del ${illuminationPct} por ciento.`,
+          skySpeechLine,
           transSentence
         ];
       case 'de':
@@ -1796,6 +1975,7 @@ function formatSpeechByLang(baseLang, parts) {
           dayThemeFocus,
           lunarDayNote,
           `Die Tagesstimmung unterstützt ${zodiacHint}, bei ${illuminationPct} Prozent Mondbeleuchtung.`,
+          skySpeechLine,
           transSentence
         ];
       case 'fr':
@@ -1804,6 +1984,7 @@ function formatSpeechByLang(baseLang, parts) {
           dayThemeFocus,
           lunarDayNote,
           `L'ambiance du jour favorise ${zodiacHint}, avec une illumination lunaire de ${illuminationPct} pour cent.`,
+          skySpeechLine,
           transSentence
         ];
       default:
@@ -1812,6 +1993,7 @@ function formatSpeechByLang(baseLang, parts) {
           dayThemeFocus,
           lunarDayNote,
           `The day favors ${zodiacHint}, with lunar illumination at ${illuminationPct} percent.`,
+          skySpeechLine,
           transSentence
         ];
     }
@@ -1848,6 +2030,7 @@ function formatSpeechByLang(baseLang, parts) {
         sentences.push(`Влияние знака ${getRuZodiacGenitive(canonicalSign, signName)} делает этот день удобным там, где важно ${zodiacHint}.`);
       }
       if (lunarSpeechBlock.line) sentences.push(lunarSpeechBlock.line);
+      if (skySpeechLine) sentences.push(skySpeechLine);
       if (tip) sentences.push(tip);
       return sentences;
 
@@ -1868,6 +2051,7 @@ function formatSpeechByLang(baseLang, parts) {
         sentences.push(`La Luna en ${signName} favorece especialmente ${zodiacHint}.`);
       }
       if (lunarSpeechBlock.line) sentences.push(lunarSpeechBlock.line);
+      if (skySpeechLine) sentences.push(skySpeechLine);
       if (tip) sentences.push(tip);
       return sentences;
 
@@ -1888,6 +2072,7 @@ function formatSpeechByLang(baseLang, parts) {
         sentences.push(`Der Mond im Zeichen ${signName} unterstützt besonders ${zodiacHint}.`);
       }
       if (lunarSpeechBlock.line) sentences.push(lunarSpeechBlock.line);
+      if (skySpeechLine) sentences.push(skySpeechLine);
       if (tip) sentences.push(tip);
       return sentences;
 
@@ -1908,6 +2093,7 @@ function formatSpeechByLang(baseLang, parts) {
         sentences.push(`La Lune en ${signName} favorise particulièrement ${zodiacHint}.`);
       }
       if (lunarSpeechBlock.line) sentences.push(lunarSpeechBlock.line);
+      if (skySpeechLine) sentences.push(skySpeechLine);
       if (tip) sentences.push(tip);
       return sentences;
 
@@ -1928,6 +2114,7 @@ function formatSpeechByLang(baseLang, parts) {
         sentences.push(`Moon in ${signName} especially supports ${zodiacHint}.`);
       }
       if (lunarSpeechBlock.line) sentences.push(lunarSpeechBlock.line);
+      if (skySpeechLine) sentences.push(skySpeechLine);
       if (tip) sentences.push(tip);
       return sentences;
   }
@@ -1971,6 +2158,17 @@ function buildBriefingSpeechText() {
     : null;
 
   if (!effBirthDate) {
+    const skyGuest = buildSkyBackdropData(baseLang, {
+      dict,
+      labels,
+      sunLon: summary.phaseInfo.sunLon,
+      moonCanonical: sign,
+      elong: summary.phaseInfo.elong,
+      ingressInfo,
+      isPersonal: false,
+      phaseKey: null,
+      hasWarning: false
+    });
     const sentences = formatSpeechByLang(baseLang, {
       lunarDaySpeech,
       trendLabel,
@@ -1985,7 +2183,8 @@ function buildBriefingSpeechText() {
       firstDay: summary.firstDay,
       secondDay: summary.secondDay,
       activeIndex: summary.activeIndex,
-      transitionTimeStr: summary.transitionTimeStr
+      transitionTimeStr: summary.transitionTimeStr,
+      skySpeechLine: skyGuest?.speechLine || ''
     });
     return sentences.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
   }
@@ -2027,6 +2226,22 @@ function buildBriefingSpeechText() {
       ? stripTrailingDot(getEdgeScenarioAdvice(dict, personal.backgroundEdge))
       : '';
 
+  const hasSpeechWarning = Boolean(
+    personal.dailyFocusEdge &&
+    dict.maneuvers?.[personal.dailyFocusEdge.aspectKey]?.valence === 'warning'
+  );
+  const skyPersonal = buildSkyBackdropData(baseLang, {
+    dict,
+    labels,
+    sunLon: summary.phaseInfo.sunLon,
+    moonCanonical: sign,
+    elong: summary.phaseInfo.elong,
+    ingressInfo,
+    isPersonal: true,
+    phaseKey: personal.phaseKey,
+    hasWarning: hasSpeechWarning
+  });
+
   const sentences = formatSpeechByLang(baseLang, {
     lunarDaySpeech,
     trendLabel,
@@ -2046,7 +2261,8 @@ function buildBriefingSpeechText() {
     bridgeText,
     edgeInfo,
     bgAdvice,
-    tip
+    tip,
+    skySpeechLine: skyPersonal?.speechLine || ''
   });
 
   return sentences.filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
@@ -3037,11 +3253,55 @@ const RU_ZODIAC_GENITIVE = {
   'Рыбы': 'Рыб'
 };
 
+const RU_ZODIAC_IN = {
+  'Овен': 'в Овне',
+  'Телец': 'в Тельце',
+  'Близнецы': 'в Близнецах',
+  'Рак': 'в Раке',
+  'Лев': 'во Льве',
+  'Дева': 'в Деве',
+  'Весы': 'в Весах',
+  'Скорпион': 'в Скорпионе',
+  'Стрелец': 'в Стрельце',
+  'Козерог': 'в Козероге',
+  'Водолей': 'в Водолее',
+  'Рыбы': 'в Рыбах'
+};
+
+const RU_ZODIAC_INTO = {
+  'Овен': 'в Овен',
+  'Телец': 'в Телец',
+  'Близнецы': 'в Близнецы',
+  'Рак': 'в Рак',
+  'Лев': 'во Лев',
+  'Дева': 'в Деву',
+  'Весы': 'в Весы',
+  'Скорпион': 'в Скорпион',
+  'Стрелец': 'в Стрелец',
+  'Козерог': 'в Козерог',
+  'Водолей': 'в Водолей',
+  'Рыбы': 'в Рыбы'
+};
+
 function getRuZodiacGenitive(canonicalSign, signName) {
   if (signName === canonicalSign && RU_ZODIAC_GENITIVE[canonicalSign]) {
     return RU_ZODIAC_GENITIVE[canonicalSign];
   }
   return signName;
+}
+
+function getRuInZodiacPhrase(canonicalSign, signName) {
+  if (signName === canonicalSign && RU_ZODIAC_IN[canonicalSign]) {
+    return RU_ZODIAC_IN[canonicalSign];
+  }
+  return `в ${signName}`;
+}
+
+function getRuIntoZodiacPhrase(canonicalSign, signName) {
+  if (signName === canonicalSign && RU_ZODIAC_INTO[canonicalSign]) {
+    return RU_ZODIAC_INTO[canonicalSign];
+  }
+  return `в ${signName}`;
 }
 
 function getRuOrdinalNumeric(dayNum) {
@@ -3125,7 +3385,10 @@ function buildTodayIntroText(baseLang, ctx) {
     ingressInfo,
     zodiacHint,
     detailedTrendLabel,
-    illuminationStr
+    illuminationStr,
+    dict,
+    sunLon,
+    elong
   } = ctx;
 
   const themeNote = dayThemeFocus ? ` ${dayThemeFocus}` : '';
@@ -3154,6 +3417,17 @@ function buildTodayIntroText(baseLang, ctx) {
     backdropLead,
     lunarNoteSentence,
     contrastSentence
+  });
+  const skyBackdrop = buildSkyBackdropData(baseLang, {
+    dict,
+    labels,
+    sunLon,
+    moonCanonical: canonicalSign,
+    elong,
+    ingressInfo,
+    isPersonal,
+    phaseKey,
+    hasWarning
   });
 
   if (!isPersonal) {
@@ -3220,7 +3494,8 @@ function buildTodayIntroText(baseLang, ctx) {
       mainLabel: '',
       mainText,
       backdropLabel,
-      backdropText
+      backdropText,
+      skyBackdrop
     };
   }
 
@@ -3352,7 +3627,8 @@ function buildTodayIntroText(baseLang, ctx) {
     mainLabel: resourceLabel,
     mainText,
     backdropLabel,
-    backdropText
+    backdropText,
+    skyBackdrop
   };
 }
 
@@ -3368,23 +3644,24 @@ function formatUntilTimeSuffix(baseLang, timeStr) {
 }
 
 function formatDayIngressFocus(baseLang, canonicalSign, signName, hintText, timeStr) {
-  const ruSign = getRuZodiacGenitive(canonicalSign, signName);
+  const ruInto = getRuIntoZodiacPhrase(canonicalSign, signName);
   switch (baseLang) {
-    case 'ru': return `С ${timeStr} Луна переходит в знак ${ruSign}: ${hintText}.`;
+    case 'ru': return `С ${timeStr} Луна переходит ${ruInto}: ${hintText}.`;
     case 'es': return `Desde las ${timeStr}, la Luna pasa a ${signName}: ${hintText}.`;
-    case 'de': return `Ab ${timeStr} wechselt der Mond ins Zeichen ${signName}: ${hintText}.`;
+    case 'de': return `Ab ${timeStr} wechselt der Mond nach ${signName}: ${hintText}.`;
     case 'fr': return `À partir de ${timeStr}, la Lune passe en ${signName} : ${hintText}.`;
     default: return `From ${timeStr}, the Moon enters ${signName}: ${hintText}.`;
   }
 }
 
 function formatSignShiftNote(baseLang, canonicalSign, signName, slot, ingressTimeStr = '') {
+  const ruInto = getRuIntoZodiacPhrase(canonicalSign, signName);
   const ruSign = getRuZodiacGenitive(canonicalSign, signName);
   if (ingressTimeStr) {
     switch (baseLang) {
-      case 'ru': return `С ${ingressTimeStr} Луна переходит в знак ${ruSign}.`;
+      case 'ru': return `С ${ingressTimeStr} Луна переходит ${ruInto}.`;
       case 'es': return `Desde las ${ingressTimeStr}, la Luna pasa a ${signName}.`;
-      case 'de': return `Ab ${ingressTimeStr} wechselt der Mond ins Zeichen ${signName}.`;
+      case 'de': return `Ab ${ingressTimeStr} wechselt der Mond nach ${signName}.`;
       case 'fr': return `À partir de ${ingressTimeStr}, la Lune passe en ${signName}.`;
       default: return `From ${ingressTimeStr}, the Moon enters ${signName}.`;
     }
@@ -3466,9 +3743,9 @@ function buildSlotCardsData(baseLang, ctx) {
     const mCanonical = morningCanonicalSign || canonicalSign;
     const untilSuffix = signShiftedDay && ingressTime ? formatUntilTimeSuffix(baseLang, ingressTime) : '';
     const guestMorningByLang = {
-      ru: `Утренний ориентир задаёт ${uncapitalizeFirst(detailedTrendLabel)} в знаке ${getRuZodiacGenitive(mCanonical, mSign)}${untilSuffix}.`,
+      ru: `Утренний ориентир задаёт ${uncapitalizeFirst(detailedTrendLabel)} ${getRuInZodiacPhrase(mCanonical, mSign)}${untilSuffix}.`,
       es: `La mañana queda marcada por ${uncapitalizeFirst(detailedTrendLabel)} en ${mSign}${untilSuffix}.`,
-      de: `Den Morgen prägt die Phase ${detailedTrendLabel} im Zeichen ${mSign}${untilSuffix}.`,
+      de: `Den Morgen prägt die Phase ${detailedTrendLabel} in ${mSign}${untilSuffix}.`,
       fr: `La matinée est guidée par ${uncapitalizeFirst(detailedTrendLabel)} en ${mSign}${untilSuffix}.`,
       en: `The morning tone is set by ${uncapitalizeFirst(detailedTrendLabel)} in ${mSign}${untilSuffix}.`
     };
@@ -4300,7 +4577,10 @@ function renderHeroAndToday(primaryDict) {
     ingressInfo,
     zodiacHint,
     detailedTrendLabel,
-    illuminationStr: summary.phaseInfo.illuminationExact.toFixed(1)
+    illuminationStr: summary.phaseInfo.illuminationExact.toFixed(1),
+    dict,
+    sunLon: summary.phaseInfo.sunLon,
+    elong: summary.phaseInfo.elong
   });
 
   // Today cards container: 1 unified summary intro block + 3 Morning/Day/Evening cards
@@ -4338,6 +4618,26 @@ function renderHeroAndToday(primaryDict) {
     }
     backdropPara.appendChild(document.createTextNode(introBlocks.backdropText));
     summaryCard.appendChild(backdropPara);
+  }
+  if (introBlocks.skyBackdrop && (introBlocks.skyBackdrop.metaLine || introBlocks.skyBackdrop.bodyText)) {
+    const skyPara = document.createElement('p');
+    skyPara.className = 'today-summary-text today-backdrop-text today-sky-backdrop';
+    if (introBlocks.skyBackdrop.label) {
+      const sLbl = document.createElement('strong');
+      sLbl.className = 'today-inline-label';
+      sLbl.textContent = `${introBlocks.skyBackdrop.label}: `;
+      skyPara.appendChild(sLbl);
+    }
+    if (introBlocks.skyBackdrop.metaLine) {
+      const sMeta = document.createElement('span');
+      sMeta.className = 'today-sky-meta';
+      sMeta.textContent = `${ensureSentence(introBlocks.skyBackdrop.metaLine)} `;
+      skyPara.appendChild(sMeta);
+    }
+    if (introBlocks.skyBackdrop.bodyText) {
+      skyPara.appendChild(document.createTextNode(introBlocks.skyBackdrop.bodyText));
+    }
+    summaryCard.appendChild(skyPara);
   }
   cardsEl.appendChild(summaryCard);
 

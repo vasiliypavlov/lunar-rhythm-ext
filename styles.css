@@ -891,6 +891,11 @@ body {
   font-weight: 600;
 }
 
+.today-sky-meta {
+  color: inherit;
+  font-weight: inherit;
+}
+
 .slot-card {
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }

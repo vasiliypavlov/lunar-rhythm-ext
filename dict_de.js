@@ -610,6 +610,7 @@ export const DICT_DE = {
     "today_guest_heading": "Mond-Tageskurs",
     "label_personal_resource": "Ihre Ressource",
     "label_calendar_backdrop": "Kalender-Hintergrund",
+    "label_sky_backdrop": "Hauptakzente",
     "day_status_favorable": "Günstig",
     "day_status_caution": "Mit Vorsicht",
     "day_status_refrain": "Besser zurückhalten",
@@ -1081,5 +1082,78 @@ export const DICT_DE = {
     "sun_sr_guest_title": "Persönliches Solar nicht eingerichtet",
     "sun_sr_guest_body": "Geben Sie Ihr Geburtsdatum in den App-Einstellungen ein, um Ihren persönlichen Jahreszyklus zu sehen.",
     "sun_sr_dynamic_tpl": "Ihre Geburts-Sonne: {natalDeg}° (nächste Wiederkehr ~{nextDate}). Aktuell: {phase} ({deltaDeg}°)."
+  },
+  "sky_backdrop": {
+    "sun_roles": {
+      "Овен": "direkten Start und klare Eigeninitiative",
+      "Телец": "Praxisnähe, Ressourcen und ruhiges Tempo",
+      "Близнецы": "Ideenaustausch, Lernen und flexible Kontakte",
+      "Рак": "Zuhause, Nähe und Schutz der eigenen Ruhe",
+      "Лев": "sichtbare Führung, Klarheit und Präsenz",
+      "Дева": "Ordnung, Detailgenauigkeit und Disziplin",
+      "Весы": "Partnerschaft, Ausgleich und stimmige Absprachen",
+      "Скорпион": "Tiefenanalyse, Fokus und Ressourcenstrategie",
+      "Стрелец": "Lernen, Strategie und neue Horizonte",
+      "Козерог": "Fristen, Struktur und Verlässlichkeit",
+      "Водолей": "frische Methoden, Teamarbeit und Flexibilität",
+      "Рыбы": "Reflexion, Intuition und schonende Einteilung"
+    },
+    "moon_roles": {
+      "Овен": "schnelle Entscheidungen und Schwung für den ersten Schritt",
+      "Телец": "Beständigkeit, Komfort und greifbare Alltagsergebnisse",
+      "Близнецы": "regen Austausch, kurze Telefonate und flinken Aufgabenwechsel",
+      "Рак": "behutsamen Ton, Sinn fürs Private und feines Gespür",
+      "Лев": "klaren Auftritt, Offenheit und sichtbare Eigeninitiative",
+      "Дева": "Faktenprüfung, Checklisten und sorgfältige Routine",
+      "Весы": "diplomatischen Dialog, Kompromisse und Ausgleich im Miteinander",
+      "Скорпион": "ruhige Konzentration, Ausblenden von Nebensachen und Tiefe",
+      "Стрелец": "weiten Blick, Lernfreude und Vorwärtsdrang",
+      "Козерог": "Disziplin, klare Grenzen und Verlass auf den Zeitplan",
+      "Водолей": "eigenständiges Denken, frische Einfälle und Abstand zu starren Mustern",
+      "Рыбы": "ruhiges Tempo, Vorstellungskraft und Achtsamkeit für das Befinden"
+    },
+    "element_pairs": {
+      "fire_fire": "Sonnen-Feuer und Mond-Feuer verstärken den Antrieb: viel Tatkraft, aber Überstürzung vermeiden.",
+      "fire_earth": "Sonnen-Feuer trifft auf Mond-Erde: mutige Vorhaben lassen sich sauber in konkrete Schritte übersetzen.",
+      "fire_air": "Sonnen-Feuer und Mond-Luft beschleunigen den Austausch: Ideen und Anstöße finden rasch Echo.",
+      "fire_water": "Sonnen-Feuer und Mond-Wasser bringen unterschiedliche Tempi: äußeres Drängen am eigenen Gefühl prüfen.",
+      "earth_fire": "Sonnen-Erde trifft auf Mond-Feuer: ein solides Fundament bekommt frischen Funken für stockende Aufgaben.",
+      "earth_earth": "Sonnen-Erde und Mond-Erde geben maximale Stabilität: ideal für saubere Zahlen und verlässliche Resultate.",
+      "earth_air": "Sonnen-Erde und Mond-Luft verbinden Plan und Gespräch: Details prüfen und Abläufe abstimmen.",
+      "earth_water": "Sonnen-Erde und Mond-Wasser stützen einander: ruhige Produktivität verbindet sich mit Selbstfürsorge.",
+      "air_fire": "Sonnen-Luft entfacht Mond-Feuer: klare Gedanken gehen zügig in offene Gespräche und Taten über.",
+      "air_earth": "Sonnen-Luft wird durch Mond-Erde geerdet: aus vielen Ideen lässt sich leicht das Praxistaugliche wählen.",
+      "air_air": "Sonnen-Luft und Mond-Luft beschleunigen den Informationsfluss: Absprachen festhalten, um Fokus zu wahren.",
+      "air_water": "Sonnen-Luft und Mond-Wasser sprechen verschiedene Sprachen: Logik und Stimmung nicht voreilig mischen.",
+      "water_fire": "Sonnen-Wasser trifft auf Mond-Feuer: innere Anliegen suchen ein mutiges, aber maßvolles Handeln.",
+      "water_earth": "Sonnen-Wasser stützt sich auf Mond-Erde: feine Beobachtungen gewinnen klare Form und Ordnung.",
+      "water_air": "Sonnen-Wasser und Mond-Luft klären Eindrücke durch ruhige Gespräche und sachlichen Abstand.",
+      "water_water": "Sonnen-Wasser und Mond-Wasser vertiefen die Empfänglichkeit: Ruhe schützen und Reizüberflutung meiden."
+    },
+    "angles": {
+      "conjunction": {
+        "label": "Konjunktion",
+        "note": "Startpunkt des Zyklus: Vorhaben ruhig und ohne Hektik sammeln."
+      },
+      "harmony": {
+        "label": "Harmonie",
+        "note": "Monatsenergie und Tagesrhythmus greifen ohne Reibung ineinander."
+      },
+      "tension": {
+        "label": "Spannung",
+        "note": "Reibung zwischen Fernziel und Tagestempo rät zur Detailprüfung."
+      },
+      "opposition": {
+        "label": "Opposition",
+        "note": "Gegensätzliche Impulse verlangen Ausgleich und ruhige Grenzen."
+      }
+    },
+    "personal_bridges": {
+      "minimum_active": "In Ihrer persönlichen Ruhephase dem äußeren Tempo nicht hinterherlaufen — ruhig beobachten und Kräfte schonen.",
+      "decline_active": "In Ihrer Abbauphase diesen äußeren Schwung nur für laufende Abschlüsse nutzen, ohne neue Pflichten.",
+      "warning_tension": "Bei einem gespannten persönlichen Aspekt vor schnellen Zusagen innehalten und Details prüfen."
+    },
+    "lead_tpl": "Der globale Monatstrend setzt auf {sunRole}. Zugleich legt der Rhythmus dieser Tage Wert auf {moonRole}.",
+    "ingress_shift_tpl": "Ab {time} wechselt der Mond nach {nextSign}: {nextPair}"
   }
 };

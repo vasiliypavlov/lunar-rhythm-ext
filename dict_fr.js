@@ -610,6 +610,7 @@ export const DICT_FR = {
     "today_guest_heading": "Cap lunaire du jour",
     "label_personal_resource": "Votre Ressource",
     "label_calendar_backdrop": "Contexte du Calendrier",
+    "label_sky_backdrop": "Temps forts",
     "day_status_favorable": "Favorable",
     "day_status_caution": "Avec prudence",
     "day_status_refrain": "Mieux vaut s'abstenir",
@@ -1081,5 +1082,78 @@ export const DICT_FR = {
     "sun_sr_guest_title": "Révolution Solaire non configurée",
     "sun_sr_guest_body": "Indiquez votre date de naissance dans les Paramètres de l’app pour activer votre cycle solaire personnel.",
     "sun_sr_dynamic_tpl": "Votre Soleil natal : {natalDeg}° (prochain retour ~{nextDate}). Actuel : {phase} ({deltaDeg}°)."
+  },
+  "sky_backdrop": {
+    "sun_roles": {
+      "Овен": "le démarrage direct et l’initiative",
+      "Телец": "le concret, les ressources et la régularité",
+      "Близнецы": "les échanges, l’apprentissage et la souplesse",
+      "Рак": "le foyer, les proches et l’équilibre personnel",
+      "Лев": "le leadership visible, l’assurance et la clarté",
+      "Дева": "l’ordre, la précision et la méthode",
+      "Весы": "le partenariat, l’écoute et les accords justes",
+      "Скорпион": "l’analyse profonde et la maîtrise des ressources",
+      "Стрелец": "l’étude, la stratégie et de nouveaux horizons",
+      "Козерог": "les délais, la structure et la rigueur",
+      "Водолей": "le renouveau des méthodes et l’esprit d’équipe",
+      "Рыбы": "le recul, l’intuition et un rythme préservé"
+    },
+    "moon_roles": {
+      "Овен": "les décisions rapides et l’élan du premier pas",
+      "Телец": "la stabilité, le confort et des résultats tangibles",
+      "Близнецы": "les échanges vifs, les appels brefs et l’agilité d’esprit",
+      "Рак": "la bienveillance, l’attention au cadre familier et la nuance",
+      "Лев": "une expression franche, visible et assurée",
+      "Дева": "la vérification des faits, les listes et l’ajustement du quotidien",
+      "Весы": "le dialogue posé, le compromis et l’apaisement des relations",
+      "Скорпион": "la concentration, l’essentiel et la mise à l’écart du superflu",
+      "Стрелец": "la prise de hauteur, la curiosité et l’avancée confiante",
+      "Козерог": "la discipline, des limites claires et le respect du planning",
+      "Водолей": "un regard neuf, des idées originales et moins de routines figées",
+      "Рыбы": "un rythme apaisé, l’imagination et l’écoute de son ressenti"
+    },
+    "element_pairs": {
+      "fire_fire": "Feu solaire et Feu lunaire amplifient l’élan : l’énergie abonde, évitez la précipitation.",
+      "fire_earth": "Feu solaire et Terre lunaire s’équilibrent : les ambitions se traduisent nettement en actions concrètes.",
+      "fire_air": "Feu solaire et Air lunaire accélèrent les échanges : les idées et initiatives trouvent vite écho.",
+      "fire_water": "Feu solaire et Eau lunaire donnent des tempos contrastés : accordez l’urgence extérieure à votre ressenti.",
+      "earth_fire": "Terre solaire et Feu lunaire : une base solide reçoit une étincelle utile pour relancer ce qui stagne.",
+      "earth_earth": "Terre solaire et Terre lunaire maximisent la stabilité : créneau idéal pour les comptes et le concret.",
+      "earth_air": "Terre solaire et Air lunaire lient méthode et dialogue : ajustez les détails et le calendrier.",
+      "earth_water": "Terre solaire et Eau lunaire se soutiennent : efficacité calme alliée à l’attention à soi.",
+      "air_fire": "Air solaire et Feu lunaire : la réflexion passe vite aux actes et aux échanges directs.",
+      "air_earth": "Air solaire ancré par Terre lunaire : il est facile de trier les idées pour garder l’utile.",
+      "air_air": "Air solaire et Air lunaire accélèrent le flux d’informations : notez vos accords pour rester focalisé.",
+      "air_water": "Air solaire et Eau lunaire parlent deux langues : évitez de conclure trop vite sur un ressenti.",
+      "water_fire": "Eau solaire et Feu lunaire : des intentions discrètes demandent une expression franche mais mesurée.",
+      "water_earth": "Eau solaire appuyée sur Terre lunaire : l’intuition prend forme dans l’ordre et le réel.",
+      "water_air": "Eau solaire et Air lunaire éclairent les impressions par la parole et une prise de recul sereine.",
+      "water_water": "Eau solaire et Eau lunaire accentuent la sensibilité : préservez le calme et limitez le bruit."
+    },
+    "angles": {
+      "conjunction": {
+        "label": "conjonction",
+        "note": "Point de départ : posez vos intentions sans agitation."
+      },
+      "harmony": {
+        "label": "harmonie",
+        "note": "L’énergie du mois et le rythme de ces jours s’accordent sans friction."
+      },
+      "tension": {
+        "label": "tension",
+        "note": "L’écart entre l’élan de fond et le tempo du jour invite à vérifier les détails."
+      },
+      "opposition": {
+        "label": "opposition",
+        "note": "Deux pôles s’équilibrent si vous gardez des limites calmes."
+      }
+    },
+    "personal_bridges": {
+      "minimum_active": "En phase personnelle de repos, ne suivez pas l’urgence extérieure : observez et ménagez vos forces.",
+      "decline_active": "En phase de déclin, orientez cet élan extérieur uniquement vers la clôture des tâches en cours.",
+      "warning_tension": "Avec un aspect personnel tendu, marquez une pause avant de trancher et revérifiez vos engagements."
+    },
+    "lead_tpl": "La tendance du mois met l’accent sur {sunRole}. En parallèle, le rythme de ces jours privilégie {moonRole}.",
+    "ingress_shift_tpl": "Après {time}, la Lune passe en {nextSign} : {nextPair}"
   }
 };

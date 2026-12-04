@@ -610,6 +610,7 @@ export const DICT_EN = {
     "today_guest_heading": "Lunar Day Guide",
     "label_personal_resource": "Your Capacity",
     "label_calendar_backdrop": "Calendar Backdrop",
+    "label_sky_backdrop": "Key Highlights",
     "day_status_favorable": "Favorable",
     "day_status_caution": "With caution",
     "day_status_refrain": "Best to refrain",
@@ -1081,5 +1082,78 @@ export const DICT_EN = {
     "sun_sr_guest_title": "Personal Solar Return not configured",
     "sun_sr_guest_body": "Set your birth date in App Settings to unlock your personal annual cycle from your natal Sun.",
     "sun_sr_dynamic_tpl": "Your natal Sun: {natalDeg}° (next return ~{nextDate}). Current: {phase} ({deltaDeg}°)."
+  },
+  "sky_backdrop": {
+    "sun_roles": {
+      "Овен": "direct starts and bold initiative",
+      "Телец": "practicality, steady resources, and an unhurried pace",
+      "Близнецы": "sharing ideas, learning, and agile contacts",
+      "Рак": "home base, close ties, and protecting personal space",
+      "Лев": "visible leadership, confidence, and clear results",
+      "Дева": "order, precision, and disciplined execution",
+      "Весы": "partnership, balance, and thoughtful agreements",
+      "Скорпион": "deep analysis, focus, and resource strategy",
+      "Стрелец": "study, strategy, and expanding horizons",
+      "Козерог": "clear structure, deadlines, and reliable planning",
+      "Водолей": "fresh methods, teamwork, and updating routines",
+      "Рыбы": "quiet reflection, intuition, and careful pacing"
+    },
+    "moon_roles": {
+      "Овен": "fast choices and first-step momentum",
+      "Телец": "steadiness, comfort, and tangible everyday results",
+      "Близнецы": "lively messaging, short calls, and quick task switching",
+      "Рак": "gentle tone, domestic care, and emotional awareness",
+      "Лев": "expressive delivery, openness, and confident presence",
+      "Дева": "fact-checking, checklists, and fine-tuning routines",
+      "Весы": "tactful dialogue, compromise, and smoothing relations",
+      "Скорпион": "sharp concentration, cutting noise, and getting to the core",
+      "Стрелец": "broad perspective, curiosity, and forward movement",
+      "Козерог": "discipline, clear boundaries, and sticking to the schedule",
+      "Водолей": "original perspective, fresh insights, and stepping past rigid habits",
+      "Рыбы": "unhurried pacing, imagination, and sensitivity to your own state"
+    },
+    "element_pairs": {
+      "fire_fire": "Sun Fire meets Moon Fire, amplifying drive: momentum is high, so guard against rushing.",
+      "fire_earth": "Sun Fire meets Moon Earth: bold intent translates cleanly into concrete, practical steps.",
+      "fire_air": "Sun Fire meets Moon Air, accelerating exchange: ideas and initiatives catch on quickly.",
+      "fire_water": "Sun Fire meets Moon Water, contrasting tempos: check external urgency against how you actually feel.",
+      "earth_fire": "Sun Earth meets Moon Fire: steady groundwork gets a welcome spark to move stalled tasks.",
+      "earth_earth": "Sun Earth meets Moon Earth, maximizing stability: ideal for solid numbers and dependable progress.",
+      "earth_air": "Sun Earth meets Moon Air, blending structure with dialogue: review details and adjust schedules.",
+      "earth_water": "Sun Earth meets Moon Water in natural support: calm productivity pairs well with self-care.",
+      "air_fire": "Sun Air fuels Moon Fire: fresh thinking moves straight into action and candid conversation.",
+      "air_earth": "Sun Air is grounded by Moon Earth: easy to filter scattered ideas down to what works.",
+      "air_air": "Sun Air meets Moon Air, speeding up information flow: write down agreements so focus stays intact.",
+      "air_water": "Sun Air meets Moon Water: logic and mood speak different languages — avoid snap judgments.",
+      "water_fire": "Sun Water meets Moon Fire: quiet plans or feelings seek an active yet measured outlet.",
+      "water_earth": "Sun Water leans on Moon Earth: subtle insight and intuition gain clear shape and order.",
+      "water_air": "Sun Water meets Moon Air: talking things through and calm analysis clarify complex feelings.",
+      "water_water": "Sun Water meets Moon Water, deepening sensitivity: protect quiet time and limit sensory overload."
+    },
+    "angles": {
+      "conjunction": {
+        "label": "conjunction",
+        "note": "Start of the cycle: gather intentions calmly without extra noise."
+      },
+      "harmony": {
+        "label": "harmony",
+        "note": "Monthly energy and day-to-day rhythm support each other smoothly without friction."
+      },
+      "tension": {
+        "label": "tension",
+        "note": "A working contrast between long-term goals and today's pace calls for checking details."
+      },
+      "opposition": {
+        "label": "opposition",
+        "note": "Contrasting pulls call for balance and calm personal boundaries."
+      }
+    },
+    "personal_bridges": {
+      "minimum_active": "During your personal recovery phase, do not chase external urgency — observe calmly and conserve energy.",
+      "decline_active": "In your personal decline phase, channel this outward momentum only into finishing open items without new commitments.",
+      "warning_tension": "With a tense personal aspect active, pause before sharp decisions and double-check commitments."
+    },
+    "lead_tpl": "The broader monthly trend highlights {sunRole}. Meanwhile, the rhythm of these days favors {moonRole}.",
+    "ingress_shift_tpl": "After {time}, the Moon enters {nextSign}: {nextPair}"
   }
 };
