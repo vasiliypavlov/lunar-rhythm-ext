@@ -86,22 +86,27 @@ export const DICT_ES = {
   "roles": {
     "role_agile": {
       "title": "Modo Sprint",
+      "short_title": "Sprint",
       "hint": "Enfoque en comunicación rápida, tareas breves y flexibilidad."
     },
     "role_drive": {
       "title": "Modo Avance",
+      "short_title": "Avance",
       "hint": "Iniciativa personal, empuje directo y decisiones ágiles."
     },
     "role_diplomat": {
       "title": "Modo Diálogo",
+      "short_title": "Diálogo",
       "hint": "Reuniones, colaboración, búsqueda de acuerdos y trabajo en equipo."
     },
     "role_heavy": {
       "title": "Modo Alta Responsabilidad",
+      "short_title": "Responsabilidad",
       "hint": "Trabajo sistemático, normas, plazos y grandes entregables."
     },
     "role_autonomous": {
       "title": "Modo Autónomo",
+      "short_title": "Autónomo",
       "hint": "Trabajo tranquilo en solitario, planificación y uso cuidadoso de la energía."
     }
   },
@@ -869,7 +874,7 @@ export const DICT_ES = {
   "help": {
     "page_title": "Guía Dinámica · Lunar Rhythm Navigator",
     "back_btn": "← Volver a la app",
-    "footer_lead": "Mecánica celeste dinámica: las pestañas superiores muestran cómo se mueve la Luna en su órbita y respecto al horizonte.",
+    "footer_lead": "Mecánica celeste visual: las pestañas superiores muestran el movimiento real de la Luna y el Sol en el cielo y respecto a tu horizonte.",
     "guest_mode": "Modo invitado",
     "coords_manual": "Coords",
     "coords_auto": "Auto zona",
@@ -936,9 +941,17 @@ export const DICT_ES = {
     "profile_range_waxing": "3,7–11,1 d (Cuarto Creciente)",
     "profile_range_sync": "11,1–18,5 d (Luna Llena)",
     "profile_range_waning": "> 18,5 d (Cuarto Menguante)",
-    "modes_title": "5 modos diarios aplicados",
+    "modes_title": "Cinco modos diarios aplicados",
     "modes_desc": "Para evaluar la dinámica diaria de comunicación y tareas, el motor analiza aspectos de tránsito planetario y los traduce en cinco escenarios:",
     "modes_decay_note": "El algoritmo incluye un historial de atenuación de 2 días y penalización por repetición para que las sugerencias no se queden fijas varios días seguidos.",
+    "colors_title": "Colores de fase y matices del día",
+    "colors_desc": "El color del calendario y de la cabecera siempre permanece dentro de tu fase personal actual, mientras el matiz refleja el carácter del día:",
+    "colors_base_lead": "Color principal (tono base).",
+    "colors_base_text": "Indica la fase del ciclo: Rojo — Mínimo, Amarillo — Impulso, Verde — Pico, Azul — Descenso.",
+    "colors_bright_lead": "Matiz saturado (vivo).",
+    "colors_bright_text": "Jornada favorable dentro de la fase: aspectos armónicos y días lunares activos potencian su recurso.",
+    "colors_soft_lead": "Matiz oscuro (contenido).",
+    "colors_soft_text": "Jornada más moderada dentro de la misma fase: fondo tenso, inicio de fase o día lunar exigente recomiendan cuidar el ritmo.",
     "practice_title": "Cómo trabajar de forma práctica con esta app",
     "practice_step1_title": "1. Separa el cielo real de tu ciclo personal",
     "practice_step1_body": "Usa la fase del cielo para cuidar el sueño: de 3 a 5 noches antes de la luna llena atenúa la luz nocturna y evita cafeína o pantallas tarde. Usa tu fase personal (Impulso → Pico → Descenso → Mínimo) para dosificar tareas: arranques y retos en Impulso y Pico; rutina y cierres en Descenso; descanso y carga mínima en Mínimo.",
@@ -1081,7 +1094,177 @@ export const DICT_ES = {
     "sun_altitude_now": "Altura del Sol",
     "sun_sr_guest_title": "Revolución Solar no configurada",
     "sun_sr_guest_body": "Indica tu fecha de nacimiento en Ajustes para activar tu ciclo solar anual personal.",
-    "sun_sr_dynamic_tpl": "Tu Sol natal: {natalDeg}° (próximo retorno ~{nextDate}). Actual: {phase} ({deltaDeg}°)."
+    "sun_sr_dynamic_tpl": "Tu Sol natal: {natalDeg}° (próximo retorno ~{nextDate}). Actual: {phase} ({deltaDeg}°).",
+    "personal_guide": {
+      "synergy_title": "Sentido conjunto",
+      "guest_age_hint": "Indica tu fecha de nacimiento en Ajustes para abrir la segunda capa: tu enfoque por edad y el sentido de la combinación.",
+      "profiles": {
+        "profile_async": {
+          "title": "Ritmo Introvertido",
+          "intro": "Es una forma de organizar el día y recuperar fuerzas desde dentro, sin dejarte arrastrar por el ruido externo.",
+          "bullets": [
+            {
+              "lead": "Ritmo sereno.",
+              "text": "Renunciar a las prisas artificiales, la multitarea constante y la carrera continua por resultados."
+            },
+            {
+              "lead": "Protección de energía.",
+              "text": "Reducir de forma consciente contactos sociales innecesarios, llamadas vacías y saturación informativa."
+            },
+            {
+              "lead": "Profundidad antes que alcance.",
+              "text": "Preferir el trabajo tranquilo y enfocado y las conversaciones genuinas frente al trato superficial."
+            }
+          ]
+        },
+        "profile_waxing": {
+          "title": "Ritmo de Acumulación",
+          "intro": "Es una forma de ganar impulso paso a paso: asentar primero una base firme antes de pasar a la carga máxima.",
+          "bullets": [
+            {
+              "lead": "Inicio gradual.",
+              "text": "Los proyectos funcionan mejor cuando arrancan sin saltos bruscos, validando cada paso en la práctica."
+            },
+            {
+              "lead": "Capacidad en alza.",
+              "text": "El rendimiento crece con solidez al sumar compromisos nuevos solo cuando los anteriores ya están encaminados."
+            },
+            {
+              "lead": "Fuerza en la preparación.",
+              "text": "Reunir datos, afinar herramientas y trabajar borradores rinde más que los sprints improvisados."
+            }
+          ]
+        },
+        "profile_sync": {
+          "title": "Ritmo Extrovertido",
+          "intro": "Es una forma de moverte al compás del movimiento exterior: captar el impulso del entorno y transformarlo en acción abierta.",
+          "bullets": [
+            {
+              "lead": "Intercambio activo.",
+              "text": "El trabajo en equipo, el diálogo vivo y los retos compartidos te recargan más rápido que el aislamiento largo."
+            },
+            {
+              "lead": "Impulso en los picos.",
+              "text": "Las negociaciones clave, lanzamientos y decisiones visibles fluyen mejor cuando sube la actividad general."
+            },
+            {
+              "lead": "Pausa a tiempo.",
+              "text": "Tras jornadas sociales intensas hace falta un tramo claro de silencio para que el empuje no acabe en desgaste."
+            }
+          ]
+        },
+        "profile_waning": {
+          "title": "Ritmo de Optimización",
+          "intro": "Es una forma de convertir la experiencia acumulada en orden: soltar lo que sobra, cerrar ciclos y consolidar logros.",
+          "bullets": [
+            {
+              "lead": "Mirada clara.",
+              "text": "Facilidad natural para detectar fricciones en los procesos y simplificar planes sobrecargados a tiempo."
+            },
+            {
+              "lead": "Cerrar antes que abrir.",
+              "text": "Concluir asuntos pendientes y ordenar prioridades devuelve más fuerza que iniciar otra tarea desde cero."
+            },
+            {
+              "lead": "Pausa con criterio.",
+              "text": "Revisar lo hecho te permite entrar ligero al siguiente ciclo, sin arrastrar cargas caducadas."
+            }
+          ]
+        }
+      },
+      "age_classes": {
+        "age_18_25": {
+          "title": "Alta Dinámica",
+          "intro": "Es una etapa de respuesta rápida y exploración valiente, con reservas altas si cuidas los descansos a tiempo.",
+          "bullets": [
+            {
+              "lead": "Recuperación ágil.",
+              "text": "El cuerpo asimila cambios de ritmo con soltura mientras las semanas intensas no se vuelvan interminables."
+            },
+            {
+              "lead": "Amplitud de prueba.",
+              "text": "Probar formatos distintos da aprendizaje rápido y ayuda a descubrir tu cadencia natural."
+            },
+            {
+              "lead": "Frenar a tiempo.",
+              "text": "Pausas breves antes del agotamiento protegen tu energía mucho mejor que dormir de golpe una vez al mes."
+            }
+          ]
+        },
+        "age_26_40": {
+          "title": "Equilibrio de Fondo",
+          "intro": "Es la capacidad de sostener un paso firme en la larga distancia cuando aumentan los roles laborales y personales.",
+          "bullets": [
+            {
+              "lead": "Reparto de fuerzas.",
+              "text": "Los resultados estables nacen de alternar bloques intensos y descanso real, no de esfuerzos aislados."
+            },
+            {
+              "lead": "Límites claros.",
+              "text": "Separar lo urgente de lo valioso evita que tu energía se disperse atendiendo demandas ajenas."
+            },
+            {
+              "lead": "Cadencia semanal.",
+              "text": "Apoyarte en pocas prioridades clave cada día rinde más que intentar resolverlo todo a la vez."
+            }
+          ]
+        },
+        "age_41_55": {
+          "title": "Precisión de Prioridades",
+          "intro": "Es el arte de elegir sin error lo esencial y apartar todo lo secundario.",
+          "bullets": [
+            {
+              "lead": "Selección exigente.",
+              "text": "La atención se dirige únicamente a las metas, proyectos o personas que importan de verdad."
+            },
+            {
+              "lead": "Saber decir «no».",
+              "text": "Rechazar tareas impuestas y expectativas externas para proteger el foco en tus propios valores."
+            },
+            {
+              "lead": "Alto retorno.",
+              "text": "Menos acciones producen mejores frutos porque el esfuerzo se aplica justo en el punto decisivo."
+            }
+          ]
+        },
+        "age_55_plus": {
+          "title": "Ritmo Confortable",
+          "intro": "Es priorizar la calidad de vida, la calma interior y un bienestar estable sin sobrecargas innecesarias.",
+          "bullets": [
+            {
+              "lead": "Transición suave.",
+              "text": "Una rutina predecible y sin saltos bruscos mantiene la mente más lúcida que la presión rígida."
+            },
+            {
+              "lead": "Recurso cuidado.",
+              "text": "Evitar los vaivenes de exceso y bajón conserva un tono parejo y disfrute cotidiano."
+            },
+            {
+              "lead": "Medida propia.",
+              "text": "El tiempo se dedica a actividades que nutren el interés genuino, la serenidad y el sentido."
+            }
+          ]
+        }
+      },
+      "synergies": {
+        "profile_async__age_18_25": "Esta combinación orienta tu rápida recuperación no hacia la prisa caótica, sino hacia proyectos propios sólidos. La calma enfocada acelera tu maestría mientras otros se desgastan en el ruido.",
+        "profile_async__age_26_40": "El anclaje introvertido protege contra el desgaste ante alta exigencia social, y el equilibrio de fondo dosifica los contactos para sostener energía constante.",
+        "profile_async__age_41_55": "Juntos funcionan como un único sistema: el ritmo introvertido crea silencio y espacio para pensar, y la precisión de prioridades te permite escuchar en ese silencio tus metas reales y dedicarles toda la energía ahorrada.",
+        "profile_async__age_55_plus": "Unión ideal para una vida serena y plena: mínimo ruido externo y un paso amable dejan claridad abundante para lo que amas y tu círculo cercano.",
+        "profile_waxing__age_18_25": "La vitalidad joven busca resultados rápidos, pero el ritmo de acumulación convierte ese empuje en crecimiento sólido sin retrocesos evitables.",
+        "profile_waxing__age_26_40": "Ganar fuerza paso a paso encaja con el tramo de fondo de esta etapa: los retos crecen al mismo ritmo que tu base real.",
+        "profile_waxing__age_41_55": "La preparación paciente multiplica la puntería al elegir objetivos: en lugar de diez frentes abiertos, maduras uno o dos proyectos decisivos.",
+        "profile_waxing__age_55_plus": "Avanzar sin prisa y con ritmo confortable elimina cualquier presión de urgencia: cada día aporta un paso sereno y disfrutable.",
+        "profile_sync__age_18_25": "Máxima proyección exterior y soltura social. Conviene reservar pausas breves tras eventos intensos para que la velocidad siga sumando.",
+        "profile_sync__age_26_40": "La sintonía con el entorno impulsa acuerdos y equipos, mientras el reparto equilibrado de carga evita el sobrecalentamiento en fases de auge.",
+        "profile_sync__age_41_55": "Sigues nutriéndote de entornos potentes y grandes momentos, pero la precisión de prioridades filtra lo vacío y deja solo decisiones y vínculos clave.",
+        "profile_sync__age_55_plus": "Curiosidad viva unida a un paso cuidadoso: eliges encuentros cálidos y con fondo cuando realmente suman bienestar.",
+        "profile_waning__age_18_25": "Tu instinto temprano para filtrar evita dispersarte entre mil opciones: detectas pronto qué funciona y ahorras impulso para lo duradero.",
+        "profile_waning__age_26_40": "Orden y capacidad de cierre hacen esta etapa muy productiva: el desorden pasa a sistemas limpios que devuelven tiempo libre.",
+        "profile_waning__age_41_55": "Doble filtro de calidad: podar lo superfluo se une a un «no» firme frente a presiones ajenas, logrando gran impacto con esfuerzo preciso.",
+        "profile_waning__age_55_plus": "Alianza armoniosa de claridad y reposo: los ciclos cerrados dejan de consumir atención y abren espacio para disfrutar con calma."
+      }
+    }
   },
   "sky_backdrop": {
     "sun_roles": {

@@ -86,22 +86,27 @@ export const DICT_DE = {
   "roles": {
     "role_agile": {
       "title": "Sprint-Modus",
+      "short_title": "Sprint",
       "hint": "Fokus auf schnelle Kommunikation, kurze Aufgaben und Flexibilität."
     },
     "role_drive": {
       "title": "Durchbruch-Modus",
+      "short_title": "Durchbruch",
       "hint": "Eigeninitiative, direkter Zug zum Ziel und zügige Entscheidungen."
     },
     "role_diplomat": {
       "title": "Dialog-Modus",
+      "short_title": "Dialog",
       "hint": "Termine, Partnerschaft, Kompromissfindung und Teamarbeit."
     },
     "role_heavy": {
       "title": "Verantwortungs-Modus",
+      "short_title": "Verantwortung",
       "hint": "Systematische Arbeit, Standards, Fristen und große Aufgaben."
     },
     "role_autonomous": {
       "title": "Autonomer Modus",
+      "short_title": "Autonom",
       "hint": "Ruhiges Arbeiten, Planung und schonender Umgang mit Kräften."
     }
   },
@@ -869,7 +874,7 @@ export const DICT_DE = {
   "help": {
     "page_title": "Dynamisches Handbuch · Lunar Rhythm Navigator",
     "back_btn": "← Zurück zur App",
-    "footer_lead": "Dynamische Himmelsmechanik: Die Tabs oben zeigen, wie sich der Mond auf seiner Bahn und relativ zum Horizont bewegt.",
+    "footer_lead": "Anschauliche Himmelsmechanik: Die Tabs oben zeigen die reale Bewegung von Mond und Sonne am Himmel und relativ zu Ihrem Horizont.",
     "guest_mode": "Gastmodus",
     "coords_manual": "Koord.",
     "coords_auto": "Auto-Zeitzone",
@@ -936,9 +941,17 @@ export const DICT_DE = {
     "profile_range_waxing": "3,7–11,1 T. (Zunehmender Mond)",
     "profile_range_sync": "11,1–18,5 T. (Vollmond)",
     "profile_range_waning": "> 18,5 T. (Abnehmender Mond)",
-    "modes_title": "5 angewandte Tagesmodi",
+    "modes_title": "Fünf angewandte Tagesmodi",
     "modes_desc": "Für die tägliche Kommunikations- und Arbeitsdynamik bewertet das Modell Transitaspekte in fünf Praxismodi:",
     "modes_decay_note": "Eine 2-Tage-Abklinghistorie mit Wiederholungsstrafe verhindert, dass Hinweise tagelang auf demselben Modus stehen bleiben.",
+    "colors_title": "Phasenfarben & Tagesnuancen",
+    "colors_desc": "Die Farbe im Kalender und in der Kopfzeile bleibt stets in der Farbfamilie Ihrer aktuellen Phase, die Nuance zeigt den Tagescharakter:",
+    "colors_base_lead": "Hauptfarbe (Grundton).",
+    "colors_base_text": "Zeigt die Zyklusphase selbst: Rot — Minimum, Gelb — Aufbau, Grün — Gipfel, Blau — Rückgang.",
+    "colors_bright_lead": "Satter (heller) Farbton.",
+    "colors_bright_text": "Unterstützender Tag innerhalb der Phase: harmonische Aspekte und aktive Mondtage stärken die Kraft.",
+    "colors_soft_lead": "Dunkler (gedeckter) Farbton.",
+    "colors_soft_text": "Zurückhaltender Tag in derselben Phase: gespannter Hintergrund, Phasenstart oder ruhigere Mondtage raten zu Augenmaß.",
     "practice_title": "Praktische Arbeit mit dieser App",
     "practice_step1_title": "1. Himmelsphase und persönlichen Zyklus trennen",
     "practice_step1_body": "Nutzen Sie die echte Mondphase für den Schlafschutz: 3–5 Nächte vor Vollmond abends Licht dimmen und späten Koffein- sowie Bildschirmkonsum begrenzen. Nutzen Sie Ihre persönliche Phase (Anlauf → Peak → Abstieg → Minimum) für Aufgaben: Starts auf Anlauf und Peak, Routine und Abschlüsse auf Abstieg, Erholung auf Minimum.",
@@ -1081,7 +1094,177 @@ export const DICT_DE = {
     "sun_altitude_now": "Sonnenhöhe",
     "sun_sr_guest_title": "Persönliches Solar nicht eingerichtet",
     "sun_sr_guest_body": "Geben Sie Ihr Geburtsdatum in den App-Einstellungen ein, um Ihren persönlichen Jahreszyklus zu sehen.",
-    "sun_sr_dynamic_tpl": "Ihre Geburts-Sonne: {natalDeg}° (nächste Wiederkehr ~{nextDate}). Aktuell: {phase} ({deltaDeg}°)."
+    "sun_sr_dynamic_tpl": "Ihre Geburts-Sonne: {natalDeg}° (nächste Wiederkehr ~{nextDate}). Aktuell: {phase} ({deltaDeg}°).",
+    "personal_guide": {
+      "synergy_title": "Gesamtsinn",
+      "guest_age_hint": "Geben Sie in den Einstellungen Ihr Geburtsdatum ein, um die zweite Ebene — Ihren Altersfokus und das Zusammenspiel — freizuschalten.",
+      "profiles": {
+        "profile_async": {
+          "title": "Introvertierter Rhythmus",
+          "intro": "Eine Art, den Tag zu gestalten und Kraft von innen heraus zu regenerieren statt im äußeren Trubel.",
+          "bullets": [
+            {
+              "lead": "Ruhiges Tempo.",
+              "text": "Verzicht auf künstliche Hektik, ständiges Multitasking und unaufhörliche Ergebnisjagd."
+            },
+            {
+              "lead": "Energieschutz.",
+              "text": "Bewusstes Reduzieren unnötiger Sozialkontakte, leerer Meetings und von Informationsrauschen."
+            },
+            {
+              "lead": "Tiefe statt Breite.",
+              "text": "Vorzug für ungestörte, fokussierte Arbeit und echte Gespräche statt oberflächlichem Smalltalk."
+            }
+          ]
+        },
+        "profile_waxing": {
+          "title": "Aufbau-Rhythmus",
+          "intro": "Schrittweise Schwung holen: erst ein stabiles Fundament legen und dann gezielt in die volle Belastung gehen.",
+          "bullets": [
+            {
+              "lead": "Sanfter Start.",
+              "text": "Vorhaben gelingen besser ohne abrupte Sprünge, indem Ideen Schritt für Schritt praktisch geprüft werden."
+            },
+            {
+              "lead": "Wachsende Kraft.",
+              "text": "Die Leistung steigt verlässlich, wenn neue Aufgaben erst dazukommen, sobald Begonnenes trägt."
+            },
+            {
+              "lead": "Stärke in der Vorarbeit.",
+              "text": "Fakten sammeln, Abläufe vorbereiten und frühe Entwürfe wirken nachhaltiger als spontane Hauruck-Aktionen."
+            }
+          ]
+        },
+        "profile_sync": {
+          "title": "Extrovertierter Rhythmus",
+          "intro": "Im Gleichschritt mit äußerer Dynamik handeln: Impulse der Umgebung aufnehmen und in sichtbare Schritte umsetzen.",
+          "bullets": [
+            {
+              "lead": "Austausch als Motor.",
+              "text": "Teamarbeit, lebendige Gespräche und gemeinsame Ziele laden schneller auf als lange Isolation."
+            },
+            {
+              "lead": "Hochphasen nutzen.",
+              "text": "Wichtige Verhandlungen, Starts und klare Entscheidungen laufen am leichtesten bei hohem Gesamt-Schwung."
+            },
+            {
+              "lead": "Gezielte Ruhe.",
+              "text": "Nach kontaktstarken Tagen sorgt bewusste Stille dafür, dass gemeinsamer Aufbruch nicht in Erschöpfung kippt."
+            }
+          ]
+        },
+        "profile_waning": {
+          "title": "Optimierungs-Rhythmus",
+          "intro": "Gesammelte Erfahrung in Klarheit verwandeln: Ballast abwerfen, Offenes abschließen und Ergebnisse sichern.",
+          "bullets": [
+            {
+              "lead": "Scharfer Blick.",
+              "text": "Eine natürliche Stärke darin, Reibungspunkte früh zu erkennen und überladene Pläne zu verschlanken."
+            },
+            {
+              "lead": "Vollenden statt verzetteln.",
+              "text": "Liegengebliebenes sauber abzuschließen gibt mehr Kraft zurück als der Start immer neuer Baustellen."
+            },
+            {
+              "lead": "Bewusste Pause.",
+              "text": "Regelmäßige Rückschau lässt Sie leicht in den nächsten Zyklus gehen, ohne veraltete Pflichten mitzuschleppen."
+            }
+          ]
+        }
+      },
+      "age_classes": {
+        "age_18_25": {
+          "title": "Hohe Dynamik",
+          "intro": "Eine Phase schneller Erholung und mutigen Ausprobierens, solange kurze Pausen die hohen Reserven schützen.",
+          "bullets": [
+            {
+              "lead": "Rasche Erholung.",
+              "text": "Der Körper steckt Tempowechsel gut weg, sofern dichte Phasen kein Dauerzustand ohne Pause werden."
+            },
+            {
+              "lead": "Breite Erfahrung.",
+              "text": "Offene Experimente und neue Formate liefern schnelles Feedback für den eigenen Arbeitsrhythmus."
+            },
+            {
+              "lead": "Rechtzeitig bremsen.",
+              "text": "Kurze geplante Pausen vor der Müdigkeit schützen die Kraft besser als gelegentliches Ausschlafen."
+            }
+          ]
+        },
+        "age_26_40": {
+          "title": "Ausdauer-Balance",
+          "intro": "Gleichmäßiger Schritt auf langer Strecke, wenn berufliche, familiäre und persönliche Rollen zusammenkommen.",
+          "bullets": [
+            {
+              "lead": "Kräfteeinteilung.",
+              "text": "Verlässliche Erfolge entstehen aus dem Wechsel von Fokus und echter Regeneration statt Einzel-Sprints."
+            },
+            {
+              "lead": "Klare Grenzen.",
+              "text": "Dringendes von Wichtigem zu trennen verhindert, dass Energie in fremden Wünschen verpufft."
+            },
+            {
+              "lead": "Wochenstruktur.",
+              "text": "Wenige tragende Tagesziele wirken stabiler als der Versuch, alles gleichzeitig zu erledigen."
+            }
+          ]
+        },
+        "age_41_55": {
+          "title": "Präzise Prioritäten",
+          "intro": "Die Fähigkeit, treffsicher das Wesentliche zu wählen und alles Nebensächliche konsequent wegzulassen.",
+          "bullets": [
+            {
+              "lead": "Strenge Auswahl.",
+              "text": "Aufmerksamkeit fließt nur in Ziele, Projekte oder Menschen, die wirklich Substanz haben."
+            },
+            {
+              "lead": "Klar Nein sagen.",
+              "text": "Aufgedrängte Aufgaben und fremde Erwartungen ablehnen, um den Fokus auf eigenen Werten zu halten."
+            },
+            {
+              "lead": "Hohe Wirkung.",
+              "text": "Weniger Handlungen bringen stärkere Resultate, weil die Kraft exakt am richtigen Hebel ansetzt."
+            }
+          ]
+        },
+        "age_55_plus": {
+          "title": "Komfortables Tempo",
+          "intro": "Bewusster Vorrang für Lebensqualität, innere Ruhe und stabiles Wohlbefinden ohne unnötigen Druck.",
+          "bullets": [
+            {
+              "lead": "Ruhiger Fluss.",
+              "text": "Verlässliche Abläufe und weiche Übergänge halten den Geist wacher als ständiger Termindruck."
+            },
+            {
+              "lead": "Geschonte Reserven.",
+              "text": "Ohne zehrende Extreme zwischen Überlastung und Tief bleiben Spannkraft und Tagesfreude stabil."
+            },
+            {
+              "lead": "Eigenes Maß.",
+              "text": "Zeit gehört Dingen, die echtes Interesse nähren, Freude schenken und stimmig sind."
+            }
+          ]
+        }
+      },
+      "synergies": {
+        "profile_async__age_18_25": "Diese Kombination lenkt schnelle Regeneration nicht in hektischen Aktionismus, sondern in starke eigene Vorhaben. Ruhige Tiefe baut Können auf, während andere Kraft im Lärm verlieren.",
+        "profile_async__age_26_40": "Die innere Ruhe schützt bei hoher sozialer Belastung vor Ausbrennen, und die Ausdauer-Balance hält Kontakte und Kraft auf lange Sicht im Gleichgewicht.",
+        "profile_async__age_41_55": "Beide Prinzipien greifen als ein System ineinander: Der introvertierte Rhythmus schafft Stille und Denkraum, und präzise Prioritäten lassen darin Ihre wahren Ziele klar hervortreten und alle gesparte Kraft dorthin fließen.",
+        "profile_async__age_55_plus": "Ideal für ruhige, hohe Lebensqualität: wenig Außenlärm und ein sanftes Tempo schenken viel wache Aufmerksamkeit für Herzensprojekte und nahe Menschen.",
+        "profile_waxing__age_18_25": "Junge Energie drängt auf schnellen Erfolg, doch der Aufbau-Rhythmus formt daraus stabiles Wachstum. Schrittweises Steigern vermeidet unnötige Rückschläge.",
+        "profile_waxing__age_26_40": "Kraft Stufe für Stufe aufzubauen passt ideal zur Langstrecke dieses Alters: Aufgaben wachsen genau im Takt Ihrer realen Belastbarkeit.",
+        "profile_waxing__age_41_55": "Geduldige Vorbereitung trifft auf treffsichere Zielwahl. Statt zehn halber Anfänge führen Sie ein bis zwei wirklich wichtige Vorhaben zur Reife.",
+        "profile_waxing__age_55_plus": "Ruhiger Aufbau im komfortablen Tempo nimmt jeden Zeitdruck heraus: Jeder Tag bringt einen stimmigen Schritt voran ohne Überanstrengung.",
+        "profile_sync__age_18_25": "Maximale Ausstrahlung nach außen und Mut im Kontakt. Planen Sie nach intensiven Ereignissen kurze Ruhefenster ein, damit Tempo Wachstum bleibt.",
+        "profile_sync__age_26_40": "Offenheit für äußere Impulse stärkt Verhandlungen und Teamarbeit, während kluge Kräfteeinteilung vor Überhitzung in Hochphasen schützt.",
+        "profile_sync__age_41_55": "Sie schöpfen weiter Kraft aus starken Menschen und Ereignissen, doch präzise Prioritäten filtern leere Betriebsamkeit heraus — im Fokus bleiben nur Schlüsselmomente.",
+        "profile_sync__age_55_plus": "Lebhaftes Interesse an der Welt verbindet sich mit weisem Tempo: Sie wählen herzliche, gehaltvolle Begegnungen zur passenden Zeit.",
+        "profile_waning__age_18_25": "Ein früher Sinn fürs Wesentliche bewahrt vor Verzettelung: Sie erkennen rasch, was trägt, beenden Überflüssiges früh und sparen Schwung fürs Wichtige.",
+        "profile_waning__age_26_40": "Struktur und Konsequenz im Abschließen machen diese Jahre besonders ertragreich: Chaos wird zu klaren Abläufen mit mehr Freiraum.",
+        "profile_waning__age_41_55": "Doppelter Qualitätsfilter: Überflüssiges aussortieren verbindet sich mit einem klaren Nein nach außen — maximale Wirkung aus gezieltem Einsatz.",
+        "profile_waning__age_55_plus": "Stimmiges Zusammenspiel von Ordnung und Gelassenheit: Abgeschlossenes bindet keine Kraft mehr, sodass Raum für Klarheit und freien Genuss bleibt."
+      }
+    }
   },
   "sky_backdrop": {
     "sun_roles": {

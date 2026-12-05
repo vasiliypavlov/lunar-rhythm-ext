@@ -86,22 +86,27 @@ export const DICT_FR = {
   "roles": {
     "role_agile": {
       "title": "Mode Sprint",
+      "short_title": "Sprint",
       "hint": "Priorité aux échanges rapides, tâches courtes et agilité."
     },
     "role_drive": {
       "title": "Mode Percée",
+      "short_title": "Percée",
       "hint": "Initiative personnelle, élan direct et décisions rapides."
     },
     "role_diplomat": {
       "title": "Mode Dialogue",
+      "short_title": "Dialogue",
       "hint": "Réunions, partenariats, recherche de compromis et travail d'équipe."
     },
     "role_heavy": {
       "title": "Mode Haute Responsabilité",
+      "short_title": "Responsabilité",
       "hint": "Travail méthodique, règles, échéances et livrables majeurs."
     },
     "role_autonomous": {
       "title": "Mode Autonome",
+      "short_title": "Autonome",
       "hint": "Travail au calme, planification et gestion économe de l'énergie."
     }
   },
@@ -869,7 +874,7 @@ export const DICT_FR = {
   "help": {
     "page_title": "Guide Dynamique · Lunar Rhythm Navigator",
     "back_btn": "← Retour à l’application",
-    "footer_lead": "Mécanique céleste dynamique : les onglets ci-dessus montrent comment la Lune se déplace sur son orbite et par rapport à votre horizon.",
+    "footer_lead": "Mécanique céleste visuelle : les onglets ci-dessus montrent le mouvement réel de la Lune et du Soleil dans le ciel et par rapport à votre horizon.",
     "guest_mode": "Mode invité",
     "coords_manual": "Coords",
     "coords_auto": "Auto fuseau",
@@ -936,9 +941,17 @@ export const DICT_FR = {
     "profile_range_waxing": "3,7–11,1 j (Lune Croissante)",
     "profile_range_sync": "11,1–18,5 j (Pleine Lune)",
     "profile_range_waning": "> 18,5 j (Lune Décroissante)",
-    "modes_title": "5 modes quotidiens appliqués",
+    "modes_title": "Cinq modes quotidiens appliqués",
     "modes_desc": "Pour évaluer le climat d’échange et d’action du jour, le moteur analyse les aspects planétaires en transit selon cinq scénarios :",
     "modes_decay_note": "Un historique d’atténuation sur 2 jours et une pénalité de répétition évitent que les conseils ne restent figés plusieurs jours de suite.",
+    "colors_title": "Couleurs des phases et nuances du jour",
+    "colors_desc": "La couleur dans le calendrier et l’en-tête reste toujours dans la palette de votre phase personnelle, tandis que sa nuance précise la tonalité du jour :",
+    "colors_base_lead": "Couleur principale (ton de base).",
+    "colors_base_text": "Indique la phase du cycle : Rouge — Minimum, Jaune — Montée, Vert — Pic, Bleu — Déclin.",
+    "colors_bright_lead": "Nuance saturée (vive).",
+    "colors_bright_text": "Journée portante dans la phase : aspects harmonieux et jours lunaires actifs soutiennent votre élan.",
+    "colors_soft_lead": "Nuance sombre (feutrée).",
+    "colors_soft_text": "Journée plus mesurée dans la même phase : climat tendu, début de phase ou jour lunaire prudent invitent à ménager l’effort.",
     "practice_title": "Comment utiliser concrètement cette application",
     "practice_step1_title": "1. Séparer l’état du ciel et le cycle personnel",
     "practice_step1_body": "Appuyez-vous sur la phase réelle pour protéger votre sommeil : 3 à 5 nuits avant la pleine lune, tamisez la lumière le soir et évitez caféine tardive ou écrans. Utilisez votre phase personnelle (Montée → Pic → Déclin → Minimum) pour répartir l’effort : lancements sur Montée et Pic ; routine et clôture sur Déclin ; récupération sur Minimum.",
@@ -1081,7 +1094,177 @@ export const DICT_FR = {
     "sun_altitude_now": "Hauteur du Soleil",
     "sun_sr_guest_title": "Révolution Solaire non configurée",
     "sun_sr_guest_body": "Indiquez votre date de naissance dans les Paramètres de l’app pour activer votre cycle solaire personnel.",
-    "sun_sr_dynamic_tpl": "Votre Soleil natal : {natalDeg}° (prochain retour ~{nextDate}). Actuel : {phase} ({deltaDeg}°)."
+    "sun_sr_dynamic_tpl": "Votre Soleil natal : {natalDeg}° (prochain retour ~{nextDate}). Actuel : {phase} ({deltaDeg}°).",
+    "personal_guide": {
+      "synergy_title": "Sens d'ensemble",
+      "guest_age_hint": "Indiquez votre date de naissance dans les Paramètres pour débloquer le second niveau : votre focus d'âge et le sens de la combinaison.",
+      "profiles": {
+        "profile_async": {
+          "title": "Rythme Introverti",
+          "intro": "Une manière d'organiser sa journée et de recharger ses forces depuis l'intérieur plutôt que dans l'agitation extérieure.",
+          "bullets": [
+            {
+              "lead": "Allure posée.",
+              "text": "Renoncer à l'urgence artificielle, au multitâche permanent et à la course continue aux résultats."
+            },
+            {
+              "lead": "Protection d'énergie.",
+              "text": "Réduire consciemment les contacts sociaux superflus, les réunions vides et le bruit informationnel."
+            },
+            {
+              "lead": "Profondeur plutôt qu'étendue.",
+              "text": "Privilégier le travail calme et concentré et les échanges vrais plutôt que la sociabilité de surface."
+            }
+          ]
+        },
+        "profile_waxing": {
+          "title": "Rythme d'Accumulation",
+          "intro": "Une façon de monter en puissance pas à pas : poser d'abord des bases solides avant de passer au plein régime.",
+          "bullets": [
+            {
+              "lead": "Départ progressif.",
+              "text": "Les projets prennent mieux sans à-coups brusques, en vérifiant chaque hypothèse sur le terrain."
+            },
+            {
+              "lead": "Capacité croissante.",
+              "text": "L'efficacité grandit nettement lorsque de nouveaux engagements s'ajoutent une fois les précédents stabilisés."
+            },
+            {
+              "lead": "Force de préparation.",
+              "text": "Rassembler les faits, régler les outils et affiner les ébauches paie davantage que les rushs improvisés."
+            }
+          ]
+        },
+        "profile_sync": {
+          "title": "Rythme Extraverti",
+          "intro": "Une façon d'avancer au diapason de l'élan extérieur : capter la dynamique ambiante et la convertir en action concrète.",
+          "bullets": [
+            {
+              "lead": "Échange stimulant.",
+              "text": "Le travail en équipe, les discussions vivantes et les défis partagés rechargent plus vite qu'un long isolement."
+            },
+            {
+              "lead": "Appui sur les pics.",
+              "text": "Négociations importantes, lancements et décisions visibles coulent plus facilement quand l'élan collectif monte."
+            },
+            {
+              "lead": "Retour au calme.",
+              "text": "Après des journées riches en contacts, un vrai temps de silence évite que l'enthousiasme ne tourne à l'usure."
+            }
+          ]
+        },
+        "profile_waning": {
+          "title": "Rythme d'Optimisation",
+          "intro": "Une manière de transformer l'expérience acquise en clarté : élaguer l'inutile, boucler l'existant et consolider les acquis.",
+          "bullets": [
+            {
+              "lead": "Regard lucide.",
+              "text": "Atout naturel pour repérer les frictions dans les processus et simplifier à temps des plans trop chargés."
+            },
+            {
+              "lead": "Achever plutôt qu'éparpiller.",
+              "text": "Clôturer ce qui traîne et remettre de l'ordre redonne plus d'élan que d'ouvrir encore un nouveau chantier."
+            },
+            {
+              "lead": "Pause réfléchie.",
+              "text": "Faire le tri régulièrement permet d'aborder le cycle suivant léger, sans charges périmées."
+            }
+          ]
+        }
+      },
+      "age_classes": {
+        "age_18_25": {
+          "title": "Haute Dynamique",
+          "intro": "Une période de récupération rapide et d'essais audacieux, où la réserve d'énergie est forte tant qu'on ménage des pauses.",
+          "bullets": [
+            {
+              "lead": "Rebond rapide.",
+              "text": "L'organisme encaisse bien les changements de rythme tant que les semaines chargées ne deviennent pas sans répit."
+            },
+            {
+              "lead": "Large champ d'essai.",
+              "text": "Expérimenter et tester de nouveaux formats apporte un retour immédiat pour cerner votre cadence juste."
+            },
+            {
+              "lead": "Freiner à temps.",
+              "text": "De courtes pauses planifiées avant la fatigue protègent mieux les réserves qu'une grasse matinée une fois par mois."
+            }
+          ]
+        },
+        "age_26_40": {
+          "title": "Équilibre d'Endurance",
+          "intro": "Tenir un pas régulier sur la durée lorsque les rôles professionnels, personnels et quotidiens se multiplient.",
+          "bullets": [
+            {
+              "lead": "Dosage de l'effort.",
+              "text": "Les résultats durables viennent d'une alternance prévisible entre travail dense et vraie récupération, pas d'à-coups."
+            },
+            {
+              "lead": "Limites nettes.",
+              "text": "Distinguer l'urgent de l'essentiel empêche votre énergie de se diluer dans les demandes extérieures."
+            },
+            {
+              "lead": "Tenue hebdomadaire.",
+              "text": "Miser sur quelques priorités clés chaque jour réussit mieux que vouloir tout boucler simultanément."
+            }
+          ]
+        },
+        "age_41_55": {
+          "title": "Précision des Priorités",
+          "intro": "L'art de choisir sans erreur l'essentiel et d'écarter tout ce qui est accessoire.",
+          "bullets": [
+            {
+              "lead": "Tri exigeant.",
+              "text": "L'attention se porte uniquement vers les objectifs, projets ou personnes qui comptent vraiment."
+            },
+            {
+              "lead": "Savoir dire « non ».",
+              "text": "Refuser les tâches imposées et attentes étrangères pour garder le cap sur vos valeurs propres."
+            },
+            {
+              "lead": "Fort impact.",
+              "text": "Moins d'actions produisent plus d'effet parce que l'effort est dirigé exactement au bon point d'appui."
+            }
+          ]
+        },
+        "age_55_plus": {
+          "title": "Rythme Confortable",
+          "intro": "Accorder consciemment la priorité à la qualité de vie, au calme intérieur et à un bien-être stable sans surcharge.",
+          "bullets": [
+            {
+              "lead": "Allure fluide.",
+              "text": "Un rythme régulier et des transitions douces gardent l'esprit plus clair qu'une pression rigide."
+            },
+            {
+              "lead": "Énergie préservée.",
+              "text": "Éviter les montagnes russes entre excès et épuisement maintient un tonus égal et le plaisir du quotidien."
+            },
+            {
+              "lead": "Juste mesure.",
+              "text": "Le temps va aux activités qui nourrissent un intérêt sincère, l'apaisement et le sens."
+            }
+          ]
+        }
+      },
+      "synergies": {
+        "profile_async__age_18_25": "Ce duo oriente votre récupération rapide non vers la précipitation, mais vers de vrais projets personnels. La concentration calme bâtit vite la maîtrise pendant que d'autres s'usent dans le bruit.",
+        "profile_async__age_26_40": "L'ancrage introverti protège de l'épuisement sous forte demande sociale, tandis que l'endurance équilibrée dose les échanges sur la durée.",
+        "profile_async__age_41_55": "Ensemble, ces deux principes forment un même système : le rythme introverti crée le silence et l'espace pour réfléchir, et la précision des priorités permet d'y entendre vos vrais buts et d'y consacrer toute l'énergie préservée.",
+        "profile_async__age_55_plus": "Alliance idéale pour une vie calme et de haute qualité : peu de bruit extérieur et une cadence douce laissent toute l'attention claire aux projets chers et aux proches.",
+        "profile_waxing__age_18_25": "L'élan jeune aime aller vite, mais le rythme d'accumulation transforme cette fougue en progression solide, sans faux départs coûteux.",
+        "profile_waxing__age_26_40": "Monter en puissance étape par étape épouse parfaitement la course de fond de cet âge : les défis grandissent au rythme exact de votre assise réelle.",
+        "profile_waxing__age_41_55": "La préparation patiente démultiplie la justesse de vos choix : au lieu de dix pistes éparses, vous menez à maturité un ou deux axes décisifs.",
+        "profile_waxing__age_55_plus": "Accumulation sereine et rythme confortable suppriment toute pression d'urgence : chaque jour apporte une avancée posée, à votre mesure.",
+        "profile_sync__age_18_25": "Élan extérieur maximal et aisance sociale. Gardez de courtes plages de calme après les temps forts pour que la vitesse reste source de progrès.",
+        "profile_sync__age_26_40": "L'écoute de l'ambiance extérieure soutient négociations et équipes, tandis qu'une gestion égale de l'effort évite la surchauffe.",
+        "profile_sync__age_41_55": "Vous puisez toujours de l'élan auprès de personnes et d'événements forts, mais la précision des priorités écarte l'agitation creuse au profit des décisions clés.",
+        "profile_sync__age_55_plus": "Curiosité vivante alliée à un pas attentif : vous choisissez des rencontres chaleureuses et nourrissantes quand elles vous font vraiment du bien.",
+        "profile_waning__age_18_25": "Un sens précoce du tri évite de vous disperser : vous repérez vite ce qui tient, coupez l'accessoire tôt et gardez votre souffle pour l'essentiel.",
+        "profile_waning__age_26_40": "Esprit de synthèse et sens du résultat rendent ces années très fécondes : le désordre devient méthode claire et libère du temps de vie.",
+        "profile_waning__age_41_55": "Double filtre d'exigence : alléger le superflu rejoint un « non » net aux attentes extérieures pour un maximum d'effet avec un effort ciblé.",
+        "profile_waning__age_55_plus": "Accord harmonieux d'ordre et de sérénité : les dossiers clos cessent de tirer l'attention et ouvrent place à la clarté et au temps libre."
+      }
+    }
   },
   "sky_backdrop": {
     "sun_roles": {

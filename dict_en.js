@@ -86,22 +86,27 @@ export const DICT_EN = {
   "roles": {
     "role_agile": {
       "title": "Sprint Mode",
+      "short_title": "Sprint",
       "hint": "Focus on fast communication, short tasks, and agility."
     },
     "role_drive": {
       "title": "Breakthrough Mode",
+      "short_title": "Breakthrough",
       "hint": "Personal initiative, direct momentum, and quick decisions."
     },
     "role_diplomat": {
       "title": "Dialogue Mode",
+      "short_title": "Dialogue",
       "hint": "Meetings, partnerships, finding compromises, and teamwork."
     },
     "role_heavy": {
       "title": "High-Accountability Mode",
+      "short_title": "Accountability",
       "hint": "Systematic work, standards, deadlines, and major deliverables."
     },
     "role_autonomous": {
       "title": "Autonomous Mode",
+      "short_title": "Autonomous",
       "hint": "Quiet deep work, planning, and careful energy management."
     }
   },
@@ -869,7 +874,7 @@ export const DICT_EN = {
   "help": {
     "page_title": "Dynamic Reference · Lunar Rhythm Navigator",
     "back_btn": "← Back to App",
-    "footer_lead": "Dynamic sky mechanics: the tabs above illustrate how the Moon actually moves along its orbit and relative to your horizon.",
+    "footer_lead": "Visual sky mechanics: the tabs above show the real movement of the Moon and the Sun across the sky and relative to your horizon.",
     "guest_mode": "Guest mode",
     "coords_manual": "Coords",
     "coords_auto": "Auto TZ",
@@ -936,9 +941,17 @@ export const DICT_EN = {
     "profile_range_waxing": "3.7–11.1 d (Waxing Moon)",
     "profile_range_sync": "11.1–18.5 d (Full Moon)",
     "profile_range_waning": "> 18.5 d (Waning Moon)",
-    "modes_title": "5 Applied Daily Modes",
+    "modes_title": "Five Applied Daily Modes",
     "modes_desc": "To evaluate daily communication and workload dynamics, the engine scores transit planetary aspects across five practical modes:",
     "modes_decay_note": "A 2-day decay history and repetition penalty prevent suggestions from getting stuck on the same mode for days in a row, encouraging flexible focus shifts.",
+    "colors_title": "Phase Colors & Daily Nuances",
+    "colors_desc": "Calendar bars and header backgrounds always stay within your current personal phase color family, while the shade reflects daily tone:",
+    "colors_base_lead": "Base color (core tone).",
+    "colors_base_text": "Marks the cycle phase itself: Red — Minimum, Yellow — Rise, Green — Peak, Blue — Decline.",
+    "colors_bright_lead": "Saturated (bright) shade.",
+    "colors_bright_text": "Supportive day within the phase: harmonious aspects and active lunar days amplify its capacity.",
+    "colors_soft_lead": "Dark (muted) shade.",
+    "colors_soft_text": "Restrained day within the same phase: tense backdrop, phase onset, or cautious lunar days favor measured pacing.",
     "practice_title": "How to Use This App Practically",
     "practice_step1_title": "1. Separate Sky Backdrop from Personal Cycle",
     "practice_step1_body": "Use the actual sky phase to guard your sleep: 3–5 nights before full moon, protect evening sleep hygiene (dim lights, avoid late caffeine and bright screens). Use your personal phase (Rise → Peak → Decline → Minimum) to pace tasks: launches and breakthroughs on Rise and Peak; routine, editing, and closing open loops on Decline; recovery and minimal load on Minimum.",
@@ -1081,7 +1094,177 @@ export const DICT_EN = {
     "sun_altitude_now": "Sun altitude",
     "sun_sr_guest_title": "Personal Solar Return not configured",
     "sun_sr_guest_body": "Set your birth date in App Settings to unlock your personal annual cycle from your natal Sun.",
-    "sun_sr_dynamic_tpl": "Your natal Sun: {natalDeg}° (next return ~{nextDate}). Current: {phase} ({deltaDeg}°)."
+    "sun_sr_dynamic_tpl": "Your natal Sun: {natalDeg}° (next return ~{nextDate}). Current: {phase} ({deltaDeg}°).",
+    "personal_guide": {
+      "synergy_title": "Overall Meaning",
+      "guest_age_hint": "Add your birth date in Settings to unlock the second layer — your age focus and how both layers work together.",
+      "profiles": {
+        "profile_async": {
+          "title": "Introverted Rhythm",
+          "intro": "A way of organizing your day and restoring strength from within rather than chasing external noise.",
+          "bullets": [
+            {
+              "lead": "Unhurried pace.",
+              "text": "Letting go of artificial urgency, constant multitasking, and non-stop racing for output."
+            },
+            {
+              "lead": "Protecting energy.",
+              "text": "Consciously trimming excess social contacts, empty meetings, and background information clutter."
+            },
+            {
+              "lead": "Depth over reach.",
+              "text": "Favoring quiet, focused work and meaningful conversations over surface-level socializing with everyone."
+            }
+          ]
+        },
+        "profile_waxing": {
+          "title": "Accumulation Rhythm",
+          "intro": "A way of building momentum step by step: laying solid groundwork first before stepping into peak effort.",
+          "bullets": [
+            {
+              "lead": "Measured start.",
+              "text": "Initiatives work best when launched without abrupt leaps, testing ideas in practice as you go."
+            },
+            {
+              "lead": "Growing capacity.",
+              "text": "Output climbs noticeably when new commitments are layered only after current ones are grounded."
+            },
+            {
+              "lead": "Strength in prep.",
+              "text": "Gathering facts, refining tools, and early drafts outperform last-minute all-out sprints."
+            }
+          ]
+        },
+        "profile_sync": {
+          "title": "Extroverted Rhythm",
+          "intro": "A way of moving in step with external momentum: catching outer cues and channeling them into visible action.",
+          "bullets": [
+            {
+              "lead": "Shared energy.",
+              "text": "Teamwork, live dialogue, and outward milestones recharge you faster than prolonged isolation."
+            },
+            {
+              "lead": "Riding peaks.",
+              "text": "High-stakes talks, launches, and bold moves flow easiest when the wider tempo is elevated."
+            },
+            {
+              "lead": "Timely cooldown.",
+              "text": "After intense social stretches, deliberate quiet time keeps shared excitement from turning into burnout."
+            }
+          ]
+        },
+        "profile_waning": {
+          "title": "Optimization Rhythm",
+          "intro": "A way of turning accumulated effort into clarity: cutting dead weight, closing open loops, and locking in results.",
+          "bullets": [
+            {
+              "lead": "Clear eye.",
+              "text": "A natural strength for spotting friction in workflows and simplifying overloaded plans early."
+            },
+            {
+              "lead": "Finish over scatter.",
+              "text": "Closing lingering tasks and restoring structure returns more energy than starting yet another project."
+            },
+            {
+              "lead": "Intentional pause.",
+              "text": "Regular review lets you enter the next cycle light, without carrying outdated obligations."
+            }
+          ]
+        }
+      },
+      "age_classes": {
+        "age_18_25": {
+          "title": "High Dynamics",
+          "intro": "A stage of fast bounce-back and bold experimentation, where reserves run high as long as you pace recovery.",
+          "bullets": [
+            {
+              "lead": "Quick recovery.",
+              "text": "Your system handles tempo shifts easily if packed stretches do not turn into endless weeks without rest."
+            },
+            {
+              "lead": "Breadth of trial.",
+              "text": "Hands-on experiments and new formats deliver rapid feedback and help locate your natural cadence."
+            },
+            {
+              "lead": "Early brakes.",
+              "text": "Short planned breaks before exhaustion hits protect stamina far better than crash sleeping once a month."
+            }
+          ]
+        },
+        "age_26_40": {
+          "title": "Balanced Endurance",
+          "intro": "Keeping a steady stride over the long haul as career, personal, and everyday responsibilities multiply.",
+          "bullets": [
+            {
+              "lead": "Even pacing.",
+              "text": "Sustainable results come from a predictable rhythm of focused effort and real recovery, not single heroics."
+            },
+            {
+              "lead": "Load boundaries.",
+              "text": "Separating urgent noise from genuine priorities keeps your energy from leaking into others' demands."
+            },
+            {
+              "lead": "Weekly cadence.",
+              "text": "Anchoring each day around a few core deliverables works better than chasing everything at once."
+            }
+          ]
+        },
+        "age_41_55": {
+          "title": "Precision Priorities",
+          "intro": "The discipline of unmistakably choosing what matters most and cutting away everything secondary.",
+          "bullets": [
+            {
+              "lead": "Strict selection.",
+              "text": "Attention goes strictly to the goals, projects, and people that truly carry weight."
+            },
+            {
+              "lead": "Saying no clearly.",
+              "text": "Turning down imposed tasks and outside expectations so your focus stays anchored in your own values."
+            },
+            {
+              "lead": "High leverage.",
+              "text": "Fewer actions yield stronger outcomes because effort is aimed precisely where it counts."
+            }
+          ]
+        },
+        "age_55_plus": {
+          "title": "Comfortable Pacing",
+          "intro": "Putting quality of life, inner calm, and steady vitality ahead of unnecessary strain.",
+          "bullets": [
+            {
+              "lead": "Smooth transitions.",
+              "text": "Predictable structure and unhurried shifts between activities keep clarity sharper than rigid pressure."
+            },
+            {
+              "lead": "Steady reserves.",
+              "text": "Avoiding exhausting boom-and-crash swings preserves even tone and daily enjoyment."
+            },
+            {
+              "lead": "Intentional scale.",
+              "text": "Time and attention flow toward pursuits that genuinely nourish curiosity, warmth, and meaning."
+            }
+          ]
+        }
+      },
+      "synergies": {
+        "profile_async__age_18_25": "This pairing channels fast recovery not into frantic busyness, but into bold solo mastery. Quiet focus lets you build real depth while peers burn energy on noise.",
+        "profile_async__age_26_40": "Your inward anchor shields against burnout under heavy social load, while mature pacing helps ration interaction and sustain steady stamina over long stretches.",
+        "profile_async__age_41_55": "Together these two principles act as one system. The introverted rhythm creates quiet space for reflection, and precision priorities let you hear your true goals in that quiet and direct all saved energy toward them.",
+        "profile_async__age_55_plus": "A natural match for calm, high-quality living: minimal outside clutter and a gentle pace leave plenty of clear attention for meaningful work and close ties.",
+        "profile_waxing__age_18_25": "Youthful drive loves instant leaps, yet the accumulation rhythm turns that spark into lasting traction. Gradual buildup lays strong foundations without painful setbacks.",
+        "profile_waxing__age_26_40": "Growing strength step by step fits the marathon span of this stage: commitments scale at the exact pace your real capacity expands.",
+        "profile_waxing__age_41_55": "Patient preparation multiplies sharp goal selection. Instead of juggling ten half-built ideas, you steadily bring one or two high-impact efforts to maturity.",
+        "profile_waxing__age_55_plus": "Unhurried buildup paired with comfortable pacing removes urgency pressure: each day brings a calm, manageable step forward without strain.",
+        "profile_sync__age_18_25": "Maximum outward momentum and social courage. Keep brief cooldown pockets after intense events so high speed stays fuel for growth rather than fatigue.",
+        "profile_sync__age_26_40": "Attunement to outer momentum powers negotiations and teamwork, while steady load management keeps you from overheating when external activity surges.",
+        "profile_sync__age_41_55": "You still draw spark from strong people and big moments, yet precision priorities trim hollow bustle so only key relationships and decisions stay center stage.",
+        "profile_sync__age_55_plus": "Lively curiosity meets wise pacing: you choose warm, substantive gatherings and step into high gear only when it genuinely rewards you.",
+        "profile_waning__age_18_25": "An early instinct for distillation prevents scattering in an era full of shiny options: you spot what works quickly, prune waste early, and save drive for what lasts.",
+        "profile_waning__age_26_40": "System thinking and finishing what you start make this stage remarkably productive: clutter turns into clean routines that free time for life and rest.",
+        "profile_waning__age_41_55": "A double quality filter: trimming excess meets a firm no to outside noise. Only high-value essence remains, delivering outsized returns from measured effort.",
+        "profile_waning__age_55_plus": "A harmonious union of order and ease: finished loops stop draining attention, leaving room for clarity, perspective, and unhurried enjoyment."
+      }
+    }
   },
   "sky_backdrop": {
     "sun_roles": {

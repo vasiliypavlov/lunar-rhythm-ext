@@ -136,7 +136,7 @@ body {
   line-height: 1;
   user-select: none;
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -173,6 +173,7 @@ body {
   line-height: 1;
   letter-spacing: -0.01em;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hero-top-right-controls {
@@ -424,19 +425,21 @@ body {
   opacity: 0.94;
   cursor: default;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hero-personal-trend {
   display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: flex-start;
   gap: 5px;
-  margin-left: 2px;
+  margin-left: 4px;
   color: #ffffff;
   line-height: 1;
   user-select: none;
   opacity: 0.96;
   cursor: default;
+  flex: 0 1 auto;
   min-width: 0;
 }
 

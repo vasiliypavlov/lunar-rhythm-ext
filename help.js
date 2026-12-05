@@ -18,7 +18,9 @@ import {
   getAllSolarDailySlots,
   findNextDateForSolarLon,
   SOLAR_WHEEL_POINTS,
+  computePersonalState,
   computePersonalSolarState,
+  getAgeClassKey,
   toJulianDay,
   fromJulianDay
 } from './astro_engine.js';
@@ -37,6 +39,14 @@ const SAFE_BACK_TARGETS = new Set([
   'popup.html',
   'popup.html#settings',
   'popup.html#reminders'
+]);
+
+const SAFE_HELP_ROLES = new Set([
+  'role_agile',
+  'role_drive',
+  'role_diplomat',
+  'role_heavy',
+  'role_autonomous'
 ]);
 
 const PHASE_DEFS = [
@@ -96,11 +106,13 @@ function parseHelpQueryContext() {
   const validBirthTime = /^\d{1,2}:\d{2}$/.test(rawBirthTime) ? rawBirthTime : '';
   const birthDate = parseBirthDateString(rawBirth, validBirthTime || null);
   let birthMoonAge = 5.0;
+  let ageClassKey = null;
   if (birthDate) {
     const info = getMoonPhaseInfo(birthDate);
     if (info && Number.isFinite(info.moonAge)) {
       birthMoonAge = info.moonAge;
     }
+    ageClassKey = getAgeClassKey(birthDate, new Date());
   }
 
   const rawTheme = String(params.get('theme') || '').trim().toLowerCase();
@@ -108,6 +120,9 @@ function parseHelpQueryContext() {
 
   const rawFont = String(params.get('font') || '').trim().toLowerCase();
   const fontSize = ['normal', 'large', 'xlarge'].includes(rawFont) ? rawFont : null;
+
+  const rawRole = String(params.get('role') || '').trim();
+  const roleKey = SAFE_HELP_ROLES.has(rawRole) ? rawRole : null;
 
   return {
     lang,
@@ -119,9 +134,23 @@ function parseHelpQueryContext() {
     birthISO: birthDate ? rawBirth : null,
     birthTime: validBirthTime,
     birthMoonAge,
+    ageClassKey,
+    roleKey,
     theme,
     fontSize
   };
+}
+
+function resolveHelpActiveRoleKey() {
+  const isGeneralScope = Boolean(activeDict && activeDict.meta && activeDict.meta.scope === 'general');
+  if (isGeneralScope) return null;
+  if (ctx.roleKey && SAFE_HELP_ROLES.has(ctx.roleKey)) return ctx.roleKey;
+  if (!ctx.birthISO) return null;
+  const birthDate = parseBirthDateString(ctx.birthISO, ctx.birthTime || null);
+  if (!birthDate) return null;
+  const now = new Date();
+  const p = computePersonalState(birthDate, now, now, ctx.birthTime || '');
+  return p && SAFE_HELP_ROLES.has(p.roleKey) ? p.roleKey : null;
 }
 
 function applyHelpAppearance(theme, fontSize) {
@@ -2106,37 +2135,11 @@ function drawPersonal() {
   const moonCy = cy + 10;
   const moonR = 44;
 
-  g.fillStyle = '#20222e';
-  g.beginPath();
-  g.arc(moonCx, moonCy, moonR, 0, Math.PI * 2);
-  g.fill();
-
-  g.beginPath();
-  const personalElong = ctx.birthISO ? 180 : currentElong;
-  const rad = (personalElong * Math.PI) / 180;
-  const cosE = Math.cos(rad);
-  const rx = Math.abs(cosE) * moonR;
-  const sigma = personalElong < 180 ? 1 : -1;
-
-  if (personalElong === 180) {
-    g.arc(moonCx, moonCy, moonR, 0, Math.PI * 2);
-  } else if (sigma > 0) {
-    g.arc(moonCx, moonCy, moonR, -Math.PI / 2, Math.PI / 2, false);
-    if (cosE > 0) {
-      g.ellipse(moonCx, moonCy, rx, moonR, 0, Math.PI / 2, -Math.PI / 2, true);
-    } else {
-      g.ellipse(moonCx, moonCy, rx, moonR, 0, -Math.PI / 2, Math.PI / 2, false);
-    }
-  } else {
-    g.arc(moonCx, moonCy, moonR, Math.PI / 2, -Math.PI / 2, false);
-    if (cosE < 0) {
-      g.ellipse(moonCx, moonCy, rx, moonR, 0, -Math.PI / 2, Math.PI / 2, false);
-    } else {
-      g.ellipse(moonCx, moonCy, rx, moonR, 0, Math.PI / 2, -Math.PI / 2, true);
-    }
-  }
-  g.fillStyle = '#e8e6d8';
-  g.fill();
+  const displayElong = ((currentDay / SYNODIC_MONTH) * 360 + 360) % 360;
+  drawEarthViewMoon(g, moonCx, moonCy, moonR, displayElong, {
+    glow: 8,
+    dimNearSun: false
+  });
 
   g.strokeStyle = '#2a3152';
   g.lineWidth = 2;
@@ -2152,6 +2155,18 @@ function drawPersonal() {
   const xB = moonCx + Math.cos(angleB) * (moonR + 5);
   const yB = moonCy + Math.sin(angleB) * (moonR + 5);
 
+  g.save();
+  g.globalAlpha = 0.72;
+  g.fillStyle = '#7f9cf5';
+  g.beginPath();
+  g.arc(xB, yB, 9, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = '#0b0e1a';
+  g.font = 'bold 12px sans-serif';
+  g.textAlign = 'center';
+  g.fillText(tagB, xB, yB + 4, 14);
+  g.restore();
+
   g.fillStyle = '#f5a47f';
   g.beginPath();
   g.arc(xA, yA, 9, 0, Math.PI * 2);
@@ -2160,13 +2175,6 @@ function drawPersonal() {
   g.font = 'bold 12px sans-serif';
   g.textAlign = 'center';
   g.fillText(tagA, xA, yA + 4, 14);
-
-  g.fillStyle = '#7f9cf5';
-  g.beginPath();
-  g.arc(xB, yB, 9, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = '#0b0e1a';
-  g.fillText(tagB, xB, yB + 4, 14);
 
   g.strokeStyle = '#2a3152';
   g.lineWidth = 1;
@@ -2204,6 +2212,9 @@ function drawPersonal() {
       points.push({ x, y });
     }
 
+    g.save();
+    if (!isUserA) g.globalAlpha = 0.5;
+
     g.beginPath();
     g.moveTo(points[0].x, cy);
     points.forEach(pt => g.lineTo(pt.x, pt.y));
@@ -2213,17 +2224,19 @@ function drawPersonal() {
     g.fill();
 
     g.strokeStyle = createPhaseGradient(g, pad.l, pad.l + plotW, birthDay);
-    g.lineWidth = 3;
+    g.lineWidth = isUserA ? 3 : 2.6;
     g.beginPath();
     points.forEach((pt, i) => {
       if (i === 0) g.moveTo(pt.x, pt.y);
       else g.lineTo(pt.x, pt.y);
     });
     g.stroke();
+    g.restore();
   };
 
-  drawWave(birthA, true);
+  // Draw User B at 50% opacity underneath User A so the primary wave remains crisp at crossings
   drawWave(birthB, false);
+  drawWave(birthA, true);
 
   const todayX = pad.l + (currentDay / 29.5) * plotW;
   g.strokeStyle = 'rgba(255,255,255,0.3)';
@@ -2233,6 +2246,19 @@ function drawPersonal() {
   g.lineTo(todayX, pad.t + plotH);
   g.stroke();
   g.setLineDash([]);
+
+  const angleBc = (2 * Math.PI * (currentDay - birthB)) / 29.5;
+  const yBc = cy - Math.cos(angleBc) * (plotH / 2 - 10);
+  g.save();
+  g.globalAlpha = 0.5;
+  g.fillStyle = '#7f9cf5';
+  g.beginPath();
+  g.arc(todayX, yBc, 6, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#141828';
+  g.lineWidth = 2;
+  g.stroke();
+  g.restore();
 
   const angleAc = (2 * Math.PI * (currentDay - birthA)) / 29.5;
   const yAc = cy - Math.cos(angleAc) * (plotH / 2 - 10);
@@ -2244,15 +2270,103 @@ function drawPersonal() {
   g.lineWidth = 2;
   g.stroke();
 
-  const angleBc = (2 * Math.PI * (currentDay - birthB)) / 29.5;
-  const yBc = cy - Math.cos(angleBc) * (plotH / 2 - 10);
-  g.fillStyle = '#7f9cf5';
-  g.beginPath();
-  g.arc(todayX, yBc, 6, 0, Math.PI * 2);
-  g.fill();
-  g.strokeStyle = '#141828';
-  g.lineWidth = 2;
-  g.stroke();
+  renderPersonalGuide();
+}
+
+let lastPersonalGuideKey = '';
+
+function renderPersonalGuideSection(sectionData, extraClass = '') {
+  const sec = document.createElement('div');
+  sec.className = `personal-guide-section${extraClass ? ` ${extraClass}` : ''}`;
+
+  if (sectionData.title) {
+    const sub = document.createElement('h3');
+    sub.className = 'personal-guide-sub';
+    sub.textContent = sectionData.title;
+    sec.appendChild(sub);
+  }
+  if (sectionData.intro) {
+    const p = document.createElement('p');
+    p.className = 'personal-guide-intro';
+    p.textContent = sectionData.intro;
+    sec.appendChild(p);
+  }
+  if (Array.isArray(sectionData.bullets) && sectionData.bullets.length) {
+    const ul = document.createElement('ul');
+    ul.className = 'personal-guide-list';
+    sectionData.bullets.forEach((item) => {
+      if (!item) return;
+      const li = document.createElement('li');
+      if (item.lead) {
+        const strong = document.createElement('strong');
+        strong.textContent = item.lead;
+        li.appendChild(strong);
+        if (item.text) {
+          li.appendChild(document.createTextNode(` ${item.text}`));
+        }
+      } else if (item.text) {
+        li.textContent = item.text;
+      }
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+  }
+  return sec;
+}
+
+function renderPersonalGuide() {
+  const card = document.getElementById('personal-rhythm-guide-card');
+  const titleEl = document.getElementById('personal-guide-title');
+  const bodyEl = document.getElementById('personal-guide-body');
+  if (!card || !titleEl || !bodyEl) return;
+
+  const isGeneralScope = Boolean(activeDict && activeDict.meta && activeDict.meta.scope === 'general');
+  const h = hDict();
+  const guide = h.personal_guide || (BUILTIN_DICTIONARIES.ru && BUILTIN_DICTIONARIES.ru.help && BUILTIN_DICTIONARIES.ru.help.personal_guide);
+  if (isGeneralScope || !guide) {
+    card.classList.add('hidden');
+    lastPersonalGuideKey = '';
+    return;
+  }
+
+  const profileKey = getProfileKeyForMoonAge(birthASlider ? +birthASlider.value : ctx.birthMoonAge);
+  const ageKey = ctx.birthISO && ctx.ageClassKey ? ctx.ageClassKey : '';
+  const dictId = (activeDict && activeDict.meta && activeDict.meta.id) || ctx.lang || 'ru';
+  const cacheKey = `${dictId}|${profileKey}|${ageKey}`;
+  if (cacheKey === lastPersonalGuideKey && !card.classList.contains('hidden')) {
+    return;
+  }
+  lastPersonalGuideKey = cacheKey;
+
+  const profData = guide.profiles && guide.profiles[profileKey];
+  const ageData = ageKey && guide.age_classes ? guide.age_classes[ageKey] : null;
+  if (!profData) {
+    card.classList.add('hidden');
+    return;
+  }
+
+  card.classList.remove('hidden');
+  titleEl.textContent = ageData ? `${profData.title} · ${ageData.title}` : profData.title;
+  bodyEl.innerHTML = '';
+  bodyEl.appendChild(renderPersonalGuideSection(profData));
+
+  if (ageData) {
+    bodyEl.appendChild(renderPersonalGuideSection(ageData));
+    const synText = guide.synergies && guide.synergies[`${profileKey}__${ageKey}`];
+    if (synText) {
+      bodyEl.appendChild(
+        renderPersonalGuideSection(
+          { title: guide.synergy_title || 'Общий смысл', intro: synText },
+          'is-synergy'
+        )
+      );
+    }
+  } else if (guide.guest_age_hint) {
+    const note = document.createElement('p');
+    note.className = 'personal-guide-note';
+    note.textContent = guide.guest_age_hint;
+    bodyEl.appendChild(note);
+  }
 }
 
 const PROFILE_PREVIEW_AGE = {
@@ -2763,9 +2877,11 @@ function applyHelpDictionaryIsolation() {
   // When an addon uses general scope / custom sections, isolate unrelated personal/human cards
   const hideHumanPersonalCards = isAddon || isGeneralScope;
   const modesCard = document.getElementById('profiles-modes-card');
+  const colorsCard = document.getElementById('profiles-colors-card');
   const practiceCard = document.getElementById('profiles-practice-card');
   const disclaimerCard = document.getElementById('science-disclaimer-card');
   if (modesCard) modesCard.classList.toggle('hidden', hideHumanPersonalCards);
+  if (colorsCard) colorsCard.classList.toggle('hidden', hideHumanPersonalCards);
   if (practiceCard) practiceCard.classList.toggle('hidden', hideHumanPersonalCards);
   if (disclaimerCard) disclaimerCard.classList.toggle('hidden', isGeneralScope);
 
@@ -2855,10 +2971,14 @@ function applyDictionaryLocalization() {
     });
 
     const roles = (activeDict && activeDict.roles) || {};
+    const activeRoleKey = resolveHelpActiveRoleKey();
     document.querySelectorAll('[data-role]').forEach(el => {
       const key = el.dataset && el.dataset.role;
       if (key && roles[key] && roles[key].title) {
         el.textContent = roles[key].title;
+      }
+      if (el.classList && typeof el.classList.toggle === 'function') {
+        el.classList.toggle('is-active', Boolean(activeRoleKey && key === activeRoleKey));
       }
     });
 
@@ -2947,6 +3067,7 @@ function applyDictionaryLocalization() {
   } else {
     syncProfileCardSelection(selectedProfileKey);
   }
+  renderPersonalGuide();
   renderSunHelpSection();
 }
 
@@ -3010,6 +3131,7 @@ async function loadCustomDictOverride() {
       if (storedBirth) {
         ctx.birthISO = String(stateData.birthDate);
         ctx.birthTime = storedTime;
+        ctx.ageClassKey = getAgeClassKey(storedBirth, new Date());
         const info = getMoonPhaseInfo(storedBirth);
         if (info && Number.isFinite(info.moonAge)) ctx.birthMoonAge = info.moonAge;
         if (!userSelectedProfile) {
@@ -3022,6 +3144,7 @@ async function loadCustomDictOverride() {
       ctx.birthTime = String(stateData.birthTime);
       const recalculated = parseBirthDateString(ctx.birthISO, ctx.birthTime);
       if (recalculated) {
+        ctx.ageClassKey = getAgeClassKey(recalculated, new Date());
         const info = getMoonPhaseInfo(recalculated);
         if (info && Number.isFinite(info.moonAge)) ctx.birthMoonAge = info.moonAge;
         if (!userSelectedProfile) {
@@ -3081,11 +3204,7 @@ async function loadCustomDictOverride() {
   const currentLunarDay = syncDaySliderBounds(intervals, initialRawDay);
   const antiphaseMoonAge = (ctx.birthMoonAge + SYNODIC_MONTH / 2) % SYNODIC_MONTH;
 
-  if (ctx.birthISO) {
-    currentDaySlider.value = (SYNODIC_MONTH / 2).toFixed(1);
-  } else {
-    currentDaySlider.value = Math.min(29.5, Math.max(0, nowInfo.moonAge)).toFixed(1);
-  }
+  currentDaySlider.value = Math.min(29.5, Math.max(0, nowInfo.moonAge)).toFixed(1);
 
   birthASlider.value = Math.min(29.5, Math.max(0, ctx.birthMoonAge)).toFixed(1);
   birthBSlider.value = Math.min(29.5, Math.max(0, antiphaseMoonAge)).toFixed(1);

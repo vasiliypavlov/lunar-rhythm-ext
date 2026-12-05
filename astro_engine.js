@@ -29,14 +29,23 @@ export const ZODIAC_META = {
 
 export const PHASE_TONES = {
   neutral:         { hero: '#3F3F3F', bar: '#5A606D' },
+  min_soft:        { hero: '#59201C', bar: '#A6413A' }, // приглушённый красный (минимум, сдержанный тон)
   min_core:        { hero: '#6E261E', bar: '#D45547' }, // плотная обожжённая глина (минимум)
-  min_to_rise:     { hero: '#723919', bar: '#DF7D35' }, // жёлто-красный (жжёная сиена)
+  min_bright:      { hero: '#7D2D22', bar: '#EE6F60' }, // ясный кораллово-красный (минимум, активный тон)
+  rise_soft:       { hero: '#4C3C16', bar: '#A88126' }, // сдержанная охра (разгон, спокойный тон)
   rise_core:       { hero: '#584517', bar: '#DBA832' }, // плотная охра (разгон)
-  rise_to_peak:    { hero: '#384E1D', bar: '#8BB93E' }, // жёлто-зелёный (олива/мох)
-  peak_core:       { hero: '#194D25', bar: '#32A85C' }, // глубокий хвойный (пик)
-  peak_to_decline: { hero: '#14454A', bar: '#2B9EA3' }, // зелёно-синий (морская волна)
-  decline_core:    { hero: '#193454', bar: '#4A89D6' }, // глубокий сланец/синий (спад)
-  decline_to_min:  { hero: '#452348', bar: '#A45EC7' }  // красно-синий (сливовый)
+  rise_bright:     { hero: '#69531A', bar: '#F2C649' }, // яркое золото (разгон, активный тон)
+  peak_soft:       { hero: '#174021', bar: '#257D44' }, // глубокий хвойный (пик, спокойный тон)
+  peak_core:       { hero: '#194D25', bar: '#32A85C' }, // чистый зелёный (пик)
+  peak_bright:     { hero: '#1E5E2D', bar: '#4AD078' }, // живой изумрудный (пик, активный тон)
+  decline_soft:    { hero: '#172C47', bar: '#3767A3' }, // сдержанный сланец-синий (спад, спокойный тон)
+  decline_core:    { hero: '#193454', bar: '#4A89D6' }, // чистый синий (спад)
+  decline_bright:  { hero: '#1E4169', bar: '#6BA8F2' }, // ясный синий (спад, активный тон)
+  // Legacy aliases mapped strictly inside parent phase hues
+  min_to_rise:     { hero: '#7D2D22', bar: '#EE6F60' },
+  rise_to_peak:    { hero: '#69531A', bar: '#F2C649' },
+  peak_to_decline: { hero: '#174021', bar: '#257D44' },
+  decline_to_min:  { hero: '#172C47', bar: '#3767A3' }
 };
 
 export const PHASE_COLORS = {
@@ -78,44 +87,22 @@ export function resolveForecastPhaseTone({
     ? -1
     : 0;
 
-  let toneKey = 'min_core';
-  switch (phaseKey) {
-    case 'phase_minimum':
-      if (phaseStageKey === 'start') toneKey = eff > 0 && lunarPol >= 0 ? 'min_core' : 'decline_to_min';
-      else if (phaseStageKey === 'middle') toneKey = eff < 0 && lunarPol < 0 ? 'decline_to_min' : 'min_core';
-      else toneKey = eff < 0 || lunarPol < 0 ? 'min_core' : 'min_to_rise';
-      break;
-    case 'phase_rise':
-      if (phaseStageKey === 'start') toneKey = eff > 0 && lunarPol > 0 ? 'rise_core' : 'min_to_rise';
-      else if (phaseStageKey === 'middle') {
-        if (eff < 0 || lunarPol < 0) toneKey = 'min_to_rise';
-        else if (eff > 0 && lunarPol >= 0) toneKey = 'rise_to_peak';
-        else toneKey = 'rise_core';
-      } else {
-        toneKey = eff < 0 ? 'rise_core' : 'rise_to_peak';
-      }
-      break;
-    case 'phase_peak':
-      if (phaseStageKey === 'start') toneKey = eff > 0 && lunarPol >= 0 ? 'peak_core' : 'rise_to_peak';
-      else if (phaseStageKey === 'middle') {
-        if (eff < 0) toneKey = lunarPol < 0 ? 'peak_to_decline' : 'rise_to_peak';
-        else toneKey = 'peak_core';
-      } else {
-        toneKey = eff > 0 && lunarPol > 0 ? 'peak_core' : 'peak_to_decline';
-      }
-      break;
-    case 'phase_decline':
-    default:
-      if (phaseStageKey === 'start') toneKey = eff < 0 ? 'decline_core' : 'peak_to_decline';
-      else if (phaseStageKey === 'middle') {
-        if (eff < 0) toneKey = 'decline_to_min';
-        else if (eff > 0 && lunarPol > 0) toneKey = 'peak_to_decline';
-        else toneKey = 'decline_core';
-      } else {
-        toneKey = eff > 0 && lunarPol >= 0 ? 'decline_core' : 'decline_to_min';
-      }
-      break;
+  const dayScore = eff + lunarPol;
+  let nuance = 'core';
+  if (dayScore < 0 || (dayScore === 0 && phaseStageKey === 'start' && lunarPol < 0)) {
+    nuance = 'soft';
+  } else if (dayScore > 0 || (dayScore === 0 && phaseStageKey === 'end' && eff >= 0 && lunarPol > 0)) {
+    nuance = 'bright';
   }
+
+  const phasePrefixMap = {
+    phase_minimum: 'min',
+    phase_rise: 'rise',
+    phase_peak: 'peak',
+    phase_decline: 'decline'
+  };
+  const prefix = phasePrefixMap[phaseKey] || 'decline';
+  const toneKey = `${prefix}_${nuance}`;
 
   const palette = PHASE_TONES[toneKey] || PHASE_TONES.neutral;
   return { key: toneKey, hero: palette.hero, bar: palette.bar };

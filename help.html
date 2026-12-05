@@ -37,6 +37,8 @@
     --you-badge-text: #0b0e1a;
     --moon-unlit: #141828;
     --moon-ring: #4a5378;
+    --version-badge-bg: #272f42;
+    --version-badge-border: #38425a;
     --radius: 16px;
     --help-font-scale: 1;
   }
@@ -72,6 +74,8 @@
     --you-badge-text: #ffffff;
     --moon-unlit: #cbd5e1;
     --moon-ring: #64748b;
+    --version-badge-bg: #e5e9f2;
+    --version-badge-border: #cbd5e1;
   }
   :root[data-font-size="large"] {
     --help-font-scale: 1.14;
@@ -94,6 +98,23 @@
     line-height: 1.25;
     margin-bottom: 12px;
     letter-spacing: -0.01em;
+  }
+  .help-version-badge {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: top;
+    margin-left: 8px;
+    margin-top: 1px;
+    padding: 3px 7px;
+    border-radius: 6px;
+    background: var(--version-badge-bg);
+    border: 1px solid var(--version-badge-border);
+    color: var(--dim);
+    font-size: calc(11px * var(--help-font-scale));
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
   }
 
   /* вкладки + тонкий скролл-бар + центрирование */
@@ -605,6 +626,57 @@
     border: 1px solid var(--border);
     border-radius: 6px;
     padding: 4px 8px;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .mode-chip.is-active {
+    border-color: var(--gold);
+    background: var(--highlight-bg);
+    box-shadow: 0 0 0 1px rgba(234, 179, 46, 0.25) inset;
+    font-weight: 600;
+  }
+  .color-guide-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .color-guide-row {
+    background: var(--panel-inset);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .color-guide-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .color-guide-lead {
+    font-size: calc(12.8px * var(--help-font-scale));
+    font-weight: 700;
+    color: var(--text);
+  }
+  .color-swatch-strip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .color-swatch-dot {
+    width: 12px;
+    height: 5px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+  .color-guide-text {
+    font-size: calc(12.5px * var(--help-font-scale));
+    color: var(--dim);
+    line-height: 1.45;
   }
   .science-list {
     padding-left: 18px;
@@ -719,6 +791,67 @@
     flex: 0 0 auto;
   }
 
+  /* Персональная расшифровка ритма */
+  .personal-guide-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .personal-guide-card.hidden {
+    display: none;
+  }
+  .personal-guide-title {
+    font-size: calc(16px * var(--help-font-scale));
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .personal-guide-section {
+    background: var(--panel-inset);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .personal-guide-section.is-synergy {
+    background: var(--panel-inset);
+    border-color: var(--border);
+  }
+  .personal-guide-sub {
+    font-size: calc(14px * var(--help-font-scale));
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .personal-guide-intro {
+    font-size: calc(13px * var(--help-font-scale));
+    color: var(--dim);
+    line-height: 1.48;
+  }
+  .personal-guide-list {
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 2px;
+  }
+  .personal-guide-list li {
+    font-size: calc(12.8px * var(--help-font-scale));
+    color: var(--dim);
+    line-height: 1.48;
+  }
+  .personal-guide-list li strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .personal-guide-note {
+    font-size: calc(12px * var(--help-font-scale));
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
   /* Нижняя панель с возвратом и контекстом */
   .help-footer {
     margin-top: 6px;
@@ -766,7 +899,7 @@
 <body>
 <div class="wrap">
 
-  <h1 id="help-main-title">Lunar Rhythm Navigator</h1>
+  <h1 id="help-main-title"><span>Lunar Rhythm Navigator</span><span class="help-version-badge">v1.4.1</span></h1>
   <div id="help-dict-tabs" class="help-dict-tabs hidden" role="tablist"></div>
 
   <div class="tabs" id="tabs">
@@ -971,6 +1104,11 @@
         <input type="range" id="birthBSlider" min="0" max="29.5" step="0.1" value="19.8">
       </div>
     </div>
+
+    <div id="personal-rhythm-guide-card" class="card personal-guide-card hidden">
+      <div id="personal-guide-title" class="personal-guide-title"></div>
+      <div id="personal-guide-body" class="personal-guide-card"></div>
+    </div>
   </section>
 
   <!-- ═══════════ ПРОФИЛИ РИТМА ═══════════ -->
@@ -1031,7 +1169,7 @@
     </div>
 
     <div id="profiles-modes-card" class="card">
-      <h2 data-i18n="modes_title">5 прикладных дневных режимов</h2>
+      <h2 data-i18n="modes_title">Пять прикладных дневных режимов</h2>
       <p data-i18n="modes_desc">Для оценки повседневного фона общения и задач движок учитывает аспекты транзитных планет и переводит их в пять сценариев дня:</p>
       <div class="mode-chips">
         <span class="mode-chip" data-role="role_agile">Режим спринта</span>
@@ -1041,6 +1179,49 @@
         <span class="mode-chip" data-role="role_autonomous">Автономный режим</span>
       </div>
       <p data-i18n="modes_decay_note">В алгоритме заложена 2-дневная история затухания и штраф за повторы, чтобы подсказки не «залипали» на одном режиме несколько дней подряд, а помогали гибко переключать фокус внимания.</p>
+    </div>
+
+    <div id="profiles-colors-card" class="card">
+      <h2 data-i18n="colors_title">Цвета фаз и оттенки дней</h2>
+      <p data-i18n="colors_desc">Цвет полоски в календаре и фона шапки всегда остаётся в палитре текущей личной фазы, а его оттенок уточняет характер дня:</p>
+      <div class="color-guide-list">
+        <div class="color-guide-row">
+          <div class="color-guide-head">
+            <span class="color-guide-lead" data-i18n="colors_base_lead">Основной цвет (базовый тон).</span>
+            <span class="color-swatch-strip" aria-hidden="true">
+              <span class="color-swatch-dot" style="background:#D45547"></span>
+              <span class="color-swatch-dot" style="background:#DBA832"></span>
+              <span class="color-swatch-dot" style="background:#32A85C"></span>
+              <span class="color-swatch-dot" style="background:#4A89D6"></span>
+            </span>
+          </div>
+          <span class="color-guide-text" data-i18n="colors_base_text">Показывает саму фазу цикла: Красный — Минимум, Жёлтый — Разгон, Зелёный — Пик, Синий — Спад.</span>
+        </div>
+        <div class="color-guide-row">
+          <div class="color-guide-head">
+            <span class="color-guide-lead" data-i18n="colors_bright_lead">Насыщенный (яркий) оттенок.</span>
+            <span class="color-swatch-strip" aria-hidden="true">
+              <span class="color-swatch-dot" style="background:#EE6F60"></span>
+              <span class="color-swatch-dot" style="background:#F2C649"></span>
+              <span class="color-swatch-dot" style="background:#4AD078"></span>
+              <span class="color-swatch-dot" style="background:#6BA8F2"></span>
+            </span>
+          </div>
+          <span class="color-guide-text" data-i18n="colors_bright_text">Поддерживающий день внутри фазы: гармоничные аспекты и активные лунные сутки усиливают её ресурс.</span>
+        </div>
+        <div class="color-guide-row">
+          <div class="color-guide-head">
+            <span class="color-guide-lead" data-i18n="colors_soft_lead">Тёмный (приглушённый) оттенок.</span>
+            <span class="color-swatch-strip" aria-hidden="true">
+              <span class="color-swatch-dot" style="background:#A6413A"></span>
+              <span class="color-swatch-dot" style="background:#A88126"></span>
+              <span class="color-swatch-dot" style="background:#257D44"></span>
+              <span class="color-swatch-dot" style="background:#3767A3"></span>
+            </span>
+          </div>
+          <span class="color-guide-text" data-i18n="colors_soft_text">Более сдержанный день внутри той же фазы: напряжённый фон, старт фазы или осторожные лунные сутки советуют беречь темп.</span>
+        </div>
+      </div>
     </div>
 
     <div id="profiles-practice-card" class="card">
@@ -1161,7 +1342,7 @@
   </section>
 
   <footer class="help-footer">
-    <p id="help-lead" class="footer-note" data-i18n="footer_lead">Динамическая физика неба: вкладки выше показывают реальную механику движения Луны по орбите и относительно горизонта.</p>
+    <p id="help-lead" class="footer-note" data-i18n="footer_lead">Наглядная механика неба: вкладки выше показывают реальное движение Луны и Солнца на небе и относительно вашего горизонта.</p>
     <a id="btn-back-to-app" class="back-btn" href="index.html#settings" data-i18n="back_btn">← Вернуться в приложение</a>
     <div id="help-context-meta" class="context-meta"></div>
   </footer>
