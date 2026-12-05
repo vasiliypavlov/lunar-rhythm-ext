@@ -4831,6 +4831,28 @@ function renderTimelineStrip(primaryDict) {
   }
 }
 
+function getFirstDayOfWeek(lang) {
+  const tag = String(lang || 'ru-RU').trim().replace(/_/g, '-');
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
+      const loc = new Intl.Locale(tag);
+      const info = typeof loc.getWeekInfo === 'function' ? loc.getWeekInfo() : loc.weekInfo;
+      if (info && Number.isInteger(info.firstDay) && info.firstDay >= 1 && info.firstDay <= 7) {
+        return info.firstDay % 7; // 0 = Sun, 1 = Mon, ..., 6 = Sat
+      }
+    }
+  } catch {
+    // Fallback below for runtimes without Intl.Locale weekInfo or non-standard tags
+  }
+  const lower = tag.toLowerCase();
+  const [base, region] = lower.split('-');
+  if (region && ['gb', 'ie', 'au', 'nz', 'es', 'pt'].includes(region)) return 1;
+  if (region && ['us', 'ca', 'mx', 'br', 'jp', 'il', 'ph', 'tw', 'kr'].includes(region)) return 0;
+  if (region && ['sa', 'eg', 'ae', 'qa', 'kw', 'bh', 'om', 'jo'].includes(region)) return 6;
+  if (['en', 'ja', 'ko', 'zh', 'he', 'th', 'id'].includes(base)) return 0;
+  return 1;
+}
+
 function renderCalendarMonthGrid(dict, labels, lang, effBirthDate) {
   const monthLabelEl = document.getElementById('grid-month-label');
   const weekdaysEl = document.getElementById('calendar-weekdays');
@@ -4854,9 +4876,12 @@ function renderCalendarMonthGrid(dict, labels, lang, effBirthDate) {
     monthLabelEl.textContent = rawMonthLabel.replace(/\s+г\.?$/i, '').trim();
   }
 
+  const firstDow = getFirstDayOfWeek(lang);
+
   weekdaysEl.innerHTML = '';
   for (let i = 0; i < 7; i++) {
-    const wdDate = new Date(2024, 0, 1 + i, 12, 0, 0, 0);
+    // 2023-12-31 was Sunday (getDay() === 0)
+    const wdDate = new Date(2023, 11, 31 + ((firstDow + i) % 7), 12, 0, 0, 0);
     const wd = document.createElement('span');
     wd.className = 'calendar-weekday';
     wd.textContent = wdDate.toLocaleDateString(lang || 'ru-RU', { weekday: 'short' }).replace(/\.$/, '');
@@ -4865,13 +4890,13 @@ function renderCalendarMonthGrid(dict, labels, lang, effBirthDate) {
 
   gridEl.innerHTML = '';
   const today = startOfDay(new Date());
-  const firstDowMon0 = (firstOfMonth.getDay() + 6) % 7;
+  const firstOffset = (firstOfMonth.getDay() - firstDow + 7) % 7;
   const daysInMonth = new Date(calendarGridYear, calendarGridMonth + 1, 0).getDate();
-  const totalCells = Math.ceil((firstDowMon0 + daysInMonth) / 7) * 7;
+  const totalCells = Math.ceil((firstOffset + daysInMonth) / 7) * 7;
   const fragment = document.createDocumentFragment();
 
   for (let i = 0; i < totalCells; i++) {
-    const dayNum = 1 - firstDowMon0 + i;
+    const dayNum = 1 - firstOffset + i;
     const cellDate = new Date(calendarGridYear, calendarGridMonth, dayNum, 21, 0, 0, 0);
     const isOutside = cellDate.getMonth() !== calendarGridMonth;
     const isTodayCell = isSameCalendarDay(cellDate, today);
